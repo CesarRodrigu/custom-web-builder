@@ -25,6 +25,7 @@ const completeDraft = {
   folders: ["panes"],
   products: [completeProduct],
   categories: [{ id: 1, name: "Panes", description: "" }],
+  pages: [],
 };
 
 describe("siteConfigDraftSchema", () => {
@@ -119,6 +120,79 @@ describe("siteConfigDraftSchema", () => {
     }
   });
 
+  it("accepts a category that points at another category as its parent", () => {
+    const draft = {
+      ...completeDraft,
+      categories: [
+        { id: 1, name: "Postres", description: "" },
+        {
+          id: 2,
+          name: "Tartas",
+          description: "",
+          parentName: "postres",
+        },
+      ],
+    };
+
+    expect(siteConfigDraftSchema.safeParse(draft).success).toBe(true);
+  });
+
+  it("rejects a parent category that is not in the catalog", () => {
+    const result = siteConfigDraftSchema.safeParse({
+      ...completeDraft,
+      categories: [
+        {
+          id: 1,
+          name: "Tartas",
+          description: "",
+          parentName: "Dulces",
+        },
+      ],
+    });
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues[0]).toMatchObject({
+        message: ValidationCode.InvalidCategoryParent,
+        path: ["categories", 0, "parentName"],
+      });
+    }
+  });
+
+  it("rejects a category that is its own parent", () => {
+    const result = siteConfigDraftSchema.safeParse({
+      ...completeDraft,
+      categories: [
+        { id: 1, name: "Tartas", description: "", parentName: " tartas " },
+      ],
+    });
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues[0]?.message).toBe(
+        ValidationCode.InvalidCategoryParent,
+      );
+    }
+  });
+
+  it("rejects a parent chain that closes a cycle", () => {
+    const result = siteConfigDraftSchema.safeParse({
+      ...completeDraft,
+      categories: [
+        { id: 1, name: "A", description: "", parentName: "B" },
+        { id: 2, name: "B", description: "", parentName: "A" },
+      ],
+    });
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues[0]).toMatchObject({
+        message: ValidationCode.CategoryCycle,
+        path: ["categories", 0, "parentName"],
+      });
+    }
+  });
+
   it("rejects a draft without site metadata", () => {
     expect(siteConfigDraftSchema.safeParse({ products: [] }).success).toBe(
       false,
@@ -179,6 +253,100 @@ describe("siteConfigDraftSchema", () => {
       expect(result.error.issues[0]).toMatchObject({
         message: ValidationCode.MainImage,
         path: ["products", 0, "mainImage"],
+      });
+    }
+  });
+
+  it("accepts a draft with content pages", () => {
+    const draft = {
+      ...completeDraft,
+      pages: [
+        {
+          id: 1,
+          title: "Sobre mí",
+          slug: "sobre-mi",
+          slugAuto: false,
+          summary: "Quiénes somos",
+          body: "Somos una panadería familiar.",
+        },
+      ],
+    };
+
+    const result = siteConfigDraftSchema.safeParse(draft);
+
+    expect(result.success).toBe(true);
+    if (result.success) expect(result.data).toEqual(draft);
+  });
+
+  it("rejects a content page with a blank title", () => {
+    const result = siteConfigDraftSchema.safeParse({
+      ...completeDraft,
+      pages: [
+        {
+          id: 1,
+          title: "  ",
+          slug: "sobre-mi",
+          slugAuto: false,
+          summary: "",
+          body: "Texto",
+        },
+      ],
+    });
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues[0]).toMatchObject({
+        message: ValidationCode.Required,
+        path: ["pages", 0, "title"],
+      });
+    }
+  });
+
+  it("rejects a content page with a malformed slug", () => {
+    const result = siteConfigDraftSchema.safeParse({
+      ...completeDraft,
+      pages: [
+        {
+          id: 1,
+          title: "Sobre mí",
+          slug: "Sobre Mi",
+          slugAuto: false,
+          summary: "",
+          body: "Texto",
+        },
+      ],
+    });
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues[0]).toMatchObject({
+        message: ValidationCode.Slug,
+        path: ["pages", 0, "slug"],
+      });
+    }
+  });
+
+  it("rejects two content pages with the same slug", () => {
+    const page = {
+      title: "Sobre mí",
+      slug: "sobre-mi",
+      slugAuto: false,
+      summary: "",
+      body: "Texto",
+    };
+    const result = siteConfigDraftSchema.safeParse({
+      ...completeDraft,
+      pages: [
+        { ...page, id: 1 },
+        { ...page, id: 2 },
+      ],
+    });
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues[0]).toMatchObject({
+        message: ValidationCode.DuplicatePage,
+        path: ["pages", 0, "slug"],
       });
     }
   });

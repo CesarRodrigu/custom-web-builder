@@ -1,6 +1,9 @@
 ---
 import { ModeToggle } from "@/components/ModeToggle";
+import SiteNav, { type NavCategory } from "@/components/SiteNav";
 import { defaultLocale } from "@/config/site";
+import { buildCategoryTree, type CategoryTreeNode } from "@/lib/category";
+import { loadCategories, loadPageLinks } from "@/lib/content";
 import { getRelativeLocaleUrl } from "astro:i18n";
 
 interface Props {
@@ -12,27 +15,45 @@ interface Props {
   productsLabel: string;
   /** Label of the categories link. */
   categoriesLabel: string;
+  /** Accessible name of the nested category triggers. */
+  subcategoriesLabel: string;
 }
 
-const { siteName, homeLabel, productsLabel, categoriesLabel } = Astro.props;
+const {
+  siteName,
+  homeLabel,
+  productsLabel,
+  categoriesLabel,
+  subcategoriesLabel,
+} = Astro.props;
 const locale = Astro.currentLocale ?? defaultLocale;
+const pages = await loadPageLinks();
+const pageLinks = pages.map((page) => ({
+  ...page,
+  href: getRelativeLocaleUrl(locale, `/pages/${page.id}`),
+}));
+
+/**
+ * Resolves the localized URL of every category node before it reaches the
+ * client island, where `astro:i18n` is not available.
+ * @param nodes Category tree read from the exported collection.
+ * @returns The same hierarchy with localized URLs.
+ */
+function toNavCategories(nodes: readonly CategoryTreeNode[]): NavCategory[] {
+  return nodes.map((node) => ({
+    id: node.category.id,
+    name: node.category.name,
+    href: getRelativeLocaleUrl(locale, `/categories/${node.category.id}`),
+    children: toNavCategories(node.children),
+  }));
+}
+
+const categoryTree = toNavCategories(
+  buildCategoryTree(await loadCategories(), locale),
+);
 const homeHref = getRelativeLocaleUrl(locale, "/");
 const productsHref = getRelativeLocaleUrl(locale, "/products");
 const categoriesHref = getRelativeLocaleUrl(locale, "/categories");
-const pathname = Astro.url.pathname.replace(/\/+$/, "");
-const productsPath = productsHref.replace(/\/+$/, "");
-const categoriesPath = categoriesHref.replace(/\/+$/, "");
-const isCategories =
-  pathname === categoriesPath || pathname.startsWith(`${categoriesPath}/`);
-const isProducts =
-  !isCategories &&
-  (pathname === productsPath || pathname.startsWith(`${productsPath}/`));
-const isHome = !isProducts && !isCategories;
-
-const linkClass = (active: boolean) =>
-  active
-    ? "rounded-md bg-muted px-3 py-1.5 font-medium text-foreground"
-    : "rounded-md px-3 py-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground";
 ---
 
 <header class="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur">
@@ -43,29 +64,19 @@ const linkClass = (active: boolean) =>
     >
       {siteName}
     </a>
-    <nav class="flex items-center gap-1 text-sm">
-      <a
-        href={homeHref}
-        aria-current={isHome ? "page" : undefined}
-        class={linkClass(isHome)}
-      >
-        {homeLabel}
-      </a>
-      <a
-        href={productsHref}
-        aria-current={isProducts ? "page" : undefined}
-        class={linkClass(isProducts)}
-      >
-        {productsLabel}
-      </a>
-      <a
-        href={categoriesHref}
-        aria-current={isCategories ? "page" : undefined}
-        class={linkClass(isCategories)}
-      >
-        {categoriesLabel}
-      </a>
-    </nav>
+    <SiteNav
+      client:load
+      homeLabel={homeLabel}
+      productsLabel={productsLabel}
+      categoriesLabel={categoriesLabel}
+      subcategoriesLabel={subcategoriesLabel}
+      homeHref={homeHref}
+      productsHref={productsHref}
+      categoriesHref={categoriesHref}
+      pathname={Astro.url.pathname.replace(/\/+$/, "")}
+      pageLinks={pageLinks}
+      categoryTree={categoryTree}
+    />
     <ModeToggle client:load />
   </div>
 </header>

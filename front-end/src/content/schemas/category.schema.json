@@ -11,6 +11,9 @@
     "description": {
       "type": "string"
     },
+    "parentId": {
+      "type": "string"
+    },
     "products": {
       "type": "array",
       "items": {

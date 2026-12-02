@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 import {
   ProductStatus,
   type CategoryDocument,
+  type PageDocument,
   type Product,
   type SiteMeta,
 } from "@custom-web-builder/shared/catalog-schema";
@@ -82,6 +83,33 @@ export const products: SampleProduct[] = listDocuments("products").map(
 export const categories: CategoryDocument[] = listDocuments("categories").map(
   (path) => readDocument<CategoryDocument>(`categories/${path}`),
 );
+
+/** Every content page document of the committed sample. */
+export const pages: PageDocument[] = listDocuments("pages").map((path) =>
+  readDocument<PageDocument>(`pages/${path}`),
+);
+
+/**
+ * Returns the categories with no parent in the exported hierarchy.
+ * @returns Root categories of the committed sample.
+ */
+export function rootCategories(): CategoryDocument[] {
+  const ids = new Set(categories.map((category) => category.id));
+  return categories.filter(
+    (category) => !category.parentId || !ids.has(category.parentId),
+  );
+}
+
+/**
+ * Returns the direct children of one category in the exported hierarchy.
+ * @param category Category document read from the sample.
+ * @returns Categories whose parent id points at the given category.
+ */
+export function categoryChildren(
+  category: CategoryDocument,
+): CategoryDocument[] {
+  return categories.filter((child) => child.parentId === category.id);
+}
 
 /**
  * Returns the products a category references, in exported order.
@@ -197,6 +225,16 @@ export function productsPagePath(locale: string, page: number): string {
   return page === 1
     ? `/${locale}/products/`
     : `/${locale}/products/page/${page}/`;
+}
+
+/**
+ * Builds the localized URL of a content page.
+ * @param page Page document read from the sample.
+ * @param locale Locale segment of the URL.
+ * @returns Path of the content page.
+ */
+export function pagePath(page: PageDocument, locale: string): string {
+  return `/${locale}/pages/${page.id}/`;
 }
 
 /** Number of pages the catalog grid renders for the committed sample. */

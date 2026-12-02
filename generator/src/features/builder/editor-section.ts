@@ -8,6 +8,7 @@
  */
 import type {
   CategoryDraft,
+  PageDraft,
   ProductDraft,
   SiteMetaDraft,
 } from "@/lib/catalog/schema";
@@ -20,6 +21,8 @@ export const EditorSectionKind = {
   Product: "product",
   /** One category page, by position within the catalog. */
   Category: "category",
+  /** One content page, by position within the site. */
+  Page: "page",
   /** The export page, where the format is chosen and the download starts. */
   Export: "export",
 } as const;
@@ -45,6 +48,11 @@ export type EditorSection =
       index: number;
     }
   | {
+      /** One content page, by position within the site. */
+      kind: typeof EditorSectionKind.Page;
+      index: number;
+    }
+  | {
       /** The export page, where the format is chosen and the download starts. */
       kind: typeof EditorSectionKind.Export;
     };
@@ -57,7 +65,8 @@ export type EditorSection =
 export function toSectionKey(section: EditorSection): string {
   if (
     section.kind === EditorSectionKind.Product ||
-    section.kind === EditorSectionKind.Category
+    section.kind === EditorSectionKind.Category ||
+    section.kind === EditorSectionKind.Page
   ) {
     return `${section.kind}-${section.index}`;
   }
@@ -97,6 +106,17 @@ export function categoryInputId(
   field: keyof CategoryDraft,
 ): string {
   return `category-${index}-${field}`;
+}
+
+/**
+ * DOM id of a content page input, so its label can point at it and tests can
+ * select it.
+ * @param index Position of the page within the site.
+ * @param field Page draft field of the input.
+ * @returns The input id, like `page-0-title`.
+ */
+export function pageInputId(index: number, field: keyof PageDraft): string {
+  return `page-${index}-${field}`;
 }
 
 /**

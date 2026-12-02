@@ -2,5 +2,6 @@
   "$schema": "../schemas/category.schema.json",
   "id": "tartas",
   "name": "Tartas",
+  "parentId": "postres",
   "products": ["tarta-de-manzana"]
 }

@@ -1,0 +1,7 @@
+{
+  "$schema": "../schemas/page.schema.json",
+  "id": "sobre-mi",
+  "title": "Sobre mí",
+  "summary": "Panadería artesanal elaborada cada mañana en el barrio.",
+  "body": "María abrió esta panadería hace más de veinte años con una idea sencilla: elaborar pan de masa madre con harinas de proximidad y tiempo para que la fermentación haga su trabajo.\n\nHoy seguimos horneando cada día en el horno de leña que instalamos en el local. Cada masa se amasa a mano y se deja reposar durante horas, porque creemos que el sabor no se puede acelerar."
+}

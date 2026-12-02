@@ -18,6 +18,17 @@ describe("categorySchema", () => {
     expect(categorySchema.parse(category)).toEqual(category);
   });
 
+  it("accepts the id of a parent category", () => {
+    const category = {
+      id: "tartas",
+      name: "Tartas",
+      parentId: "postres",
+      products: ["postres/tarta-de-manzana"],
+    };
+
+    expect(categorySchema.parse(category)).toEqual(category);
+  });
+
   it("requires the generated id", () => {
     const category = {
       id: "panes",
@@ -60,6 +71,24 @@ describe("categoryDraftSchema", () => {
     const draft = { id: 1, name: "Panes", description: "" };
 
     expect(categoryDraftSchema.parse(draft)).toEqual(draft);
+  });
+
+  it("keeps the parent category name but not the exported parent id", () => {
+    const draft = {
+      id: 2,
+      name: "Tartas",
+      description: "",
+      parentName: "Postres",
+      parentId: "postres",
+      products: ["postres/tarta-de-manzana"],
+    };
+
+    expect(categoryDraftSchema.parse(draft)).toEqual({
+      id: 2,
+      name: "Tartas",
+      description: "",
+      parentName: "Postres",
+    });
   });
 
   it("drops the membership of the exported document", () => {

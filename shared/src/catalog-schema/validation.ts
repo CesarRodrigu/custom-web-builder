@@ -42,6 +42,14 @@ export const ValidationCode = {
   Duplicate: "duplicate",
   /** Another category of the catalog already uses the same name. */
   DuplicateCategory: "duplicate-category",
+  /** The parent category does not exist, or a category is its own parent. */
+  InvalidCategoryParent: "invalid-category-parent",
+  /** The category hierarchy closes a cycle through the selected parent. */
+  CategoryCycle: "category-cycle",
+  /** The page slug is not a safe lowercase hyphen separated path segment. */
+  Slug: "slug",
+  /** Another page of the site already uses the same slug. */
+  DuplicatePage: "duplicate-page",
   /** The SKU does not follow the uppercase hyphen separated format. */
   Sku: "sku",
   /** Another product of the catalog already uses the same SKU. */

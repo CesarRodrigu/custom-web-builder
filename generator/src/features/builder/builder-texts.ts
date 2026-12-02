@@ -70,6 +70,12 @@ export interface BuilderTexts {
   categoryDescriptionPlaceholder: string;
   /** Helper text shown under the category description input. */
   categoryDescriptionHint: string;
+  /** Label of the parent category selector. */
+  categoryParentLabel: string;
+  /** Option of a category with no parent. */
+  categoryParentNone: string;
+  /** Helper text shown under the parent category selector. */
+  categoryParentHint: string;
   /** Heading of the related products list of a category page. */
   categoryProductsLabel: string;
   /** Helper text explaining how products join a category. */
@@ -188,6 +194,10 @@ export interface BuilderTexts {
   errorDuplicateSku: string;
   /** Message for a category whose name another category already uses. */
   errorDuplicateCategory: string;
+  /** Message for a parent category that does not exist or is the category itself. */
+  errorCategoryParent: string;
+  /** Message for a parent chain that closes a cycle. */
+  errorCategoryCycle: string;
   /** Accessible name of the mockup language selector in the top bar. */
   languageMockupLabel: string;
   /** Title explaining that the top bar mockups are not implemented yet. */
@@ -222,4 +232,56 @@ export interface BuilderTexts {
   errorFolder: string;
   /** Fallback name of a product whose name the user has not typed yet. */
   unnamedProduct: string;
+  /** Heading of the content page section. */
+  pageSection: string;
+  /** Label of the content page title input. */
+  pageTitleLabel: string;
+  /** Placeholder of the content page title input. */
+  pageTitlePlaceholder: string;
+  /** Helper text shown under the content page title input. */
+  pageTitleHint: string;
+  /** Label of the content page slug input. */
+  pageSlugLabel: string;
+  /** Placeholder of the content page slug input. */
+  pageSlugPlaceholder: string;
+  /** Helper text shown under the content page slug input. */
+  pageSlugHint: string;
+  /** Label of the button that regenerates a slug from the current title. */
+  generatePageSlug: string;
+  /** Label of the content page summary input. */
+  pageSummaryLabel: string;
+  /** Placeholder of the content page summary input. */
+  pageSummaryPlaceholder: string;
+  /** Helper text shown under the content page summary input. */
+  pageSummaryHint: string;
+  /** Label of the content page body input. */
+  pageBodyLabel: string;
+  /** Placeholder of the content page body input. */
+  pageBodyPlaceholder: string;
+  /** Helper text shown under the content page body input. */
+  pageBodyHint: string;
+  /** Label of the button that appends an empty content page. */
+  addPage: string;
+  /** Label of the button that confirms one page and opens a new empty one. */
+  addNextPage: string;
+  /** Message shown when the add page action is blocked by issues. */
+  addNextPageError: string;
+  /** Label of the button that removes one content page. */
+  removePage: string;
+  /** Title of the confirmation dialog opened before removing one content page. */
+  removePageTitle: string;
+  /** Body of the confirmation dialog opened before removing one content page. */
+  removePageDescription: string;
+  /** Label of the button that closes the page deletion dialog keeping it. */
+  removePageCancel: string;
+  /** Label of the button that confirms the deletion of the content page. */
+  removePageRemove: string;
+  /** Accessible name of the delete action on a page row of the sidebar tree. */
+  deletePage: string;
+  /** Fallback name of a content page whose title the user has not typed yet. */
+  unnamedPage: string;
+  /** Message for a malformed content page slug. */
+  errorSlug: string;
+  /** Message for a content page whose slug another page already uses. */
+  errorDuplicatePage: string;
 }

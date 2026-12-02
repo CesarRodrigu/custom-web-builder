@@ -1,13 +1,14 @@
 /**
  * Configuration editor island: keeps the draft in state, revalidates the
  * whole draft on every keystroke, shows one page at a time (the site
- * configuration, the selected product, the selected category or the export
+ * configuration, the selected product, category or content page, or the export
  * page reached from the top bar), and only enables the export when the draft
  * satisfies the formal schema. The draft flows through the `DraftPersistence`
  * port, so a reload keeps every typed field, whatever the backing store is.
  *
  * This file is the orchestrator: the pages live in `sections/`
- * (`SiteSection`, `ProductSection`, `CategorySection` and `ExportView`), the chrome in
+ * (`SiteSection`, `ProductSection`, `CategorySection`, `PageSection` and
+ * `ExportView`), the chrome in
  * `chrome/` (`EditorSidebar` and `EditorTopBar`), the reusable inputs in
  * `fields/` (`TextField`, `BigTextField` and `CategoryField`), and the texts contract in
  * `BuilderTexts`.
@@ -20,6 +21,7 @@ import {
   EditorSectionKind,
   categoryInputId,
   goTo,
+  pageInputId,
   productInputId,
   siteInputId,
   toSectionKey,
@@ -28,18 +30,23 @@ import {
 import SiteSection from "@/features/builder/sections/SiteSection";
 import ProductSection from "@/features/builder/sections/ProductSection";
 import CategorySection from "@/features/builder/sections/CategorySection";
+import PageSection from "@/features/builder/sections/PageSection";
 import ExportView from "@/features/builder/sections/ExportView";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import {
   BLANK_PRICE,
   CategoryEditorField,
+  clearCategoryParentReferences,
   nextCategoryId,
+  nextPageId,
   nextProductId,
+  PageTextField,
   parseSiteConfig,
   ProductEditorField,
   removeCategoryFromProducts,
   removeProductFromCategory,
   renameCategoryInProducts,
+  renameCategoryParentReferences,
   SiteTextField,
   toFolderPath,
   toImageListValue,
@@ -48,10 +55,12 @@ import {
   toStatusValue,
   toStockValue,
   ValidationCode,
+  withAutoPageSlugs,
   withAutoSkus,
   withCompleteCategories,
   withFolderAncestors,
   type CategoryDraft,
+  type PageDraft,
   type ProductDraft,
   type SiteConfigDraft,
   type SiteConfigValidation,
@@ -85,6 +94,7 @@ function createEmptyDraft(): SiteConfigDraft {
     folders: [],
     products: [],
     categories: [],
+    pages: [],
   };
 }
 
@@ -113,29 +123,48 @@ function createEmptyProduct(id: number, folder: string): ProductDraft {
 }
 
 /**
- * Builds the draft of a new category: an empty name and description, ready for
- * the user to fill it in.
+ * Builds the draft of a new category: an empty name, description and parent,
+ * ready for the user to fill it in.
  * @param id Incremental id assigned to the new category.
  * @returns An empty category draft carrying the given id.
  */
 function createEmptyCategory(id: number): CategoryDraft {
-  return { id, name: "", description: "" };
+  return { id, name: "", description: "", parentName: "" };
+}
+
+/**
+ * Builds the draft of a new content page: an empty title, slug, summary and
+ * body, with the slug still derived from the title.
+ * @param id Incremental id assigned to the new page.
+ * @returns An empty page draft carrying the given id.
+ */
+function createEmptyPage(id: number): PageDraft {
+  return {
+    id,
+    title: "",
+    slug: "",
+    slugAuto: true,
+    summary: "",
+    body: "",
+  };
 }
 
 /**
  * Maps validation issues to the file tree error markers: whether the site
- * file is invalid and which product and category positions have issues, so the
- * tree can mark the invalid files and every folder above them.
+ * file is invalid and which product, category and page positions have issues,
+ * so the tree can mark the invalid files and every folder above them.
  * @param validation Validation result of the current draft.
- * @returns Site error flag and the sets of invalid product and category indexes.
+ * @returns Site error flag and the sets of invalid product, category and page indexes.
  */
 function toTreeErrors(validation: SiteConfigValidation): {
   siteHasError: boolean;
   productsWithErrors: Set<number>;
   categoriesWithErrors: Set<number>;
+  pagesWithErrors: Set<number>;
 } {
   const invalidProducts = new Set<number>();
   const invalidCategories = new Set<number>();
+  const invalidPages = new Set<number>();
   let invalidSite = false;
   if (!validation.valid) {
     for (const issue of validation.issues) {
@@ -149,6 +178,8 @@ function toTreeErrors(validation: SiteConfigValidation): {
         invalidProducts.add(index);
       } else if (collection === "categories" && Number.isInteger(index)) {
         invalidCategories.add(index);
+      } else if (collection === "pages" && Number.isInteger(index)) {
+        invalidPages.add(index);
       }
     }
   }
@@ -156,6 +187,7 @@ function toTreeErrors(validation: SiteConfigValidation): {
     siteHasError: invalidSite,
     productsWithErrors: invalidProducts,
     categoriesWithErrors: invalidCategories,
+    pagesWithErrors: invalidPages,
   };
 }
 
@@ -185,7 +217,9 @@ export default function ConfigEditor(props: Readonly<ConfigEditorProps>) {
     transform: (current: SiteConfigDraft) => SiteConfigDraft,
   ): void {
     setDraft((current) =>
-      withCompleteCategories(withAutoSkus(transform(current))),
+      withAutoPageSlugs(
+        withCompleteCategories(withAutoSkus(transform(current))),
+      ),
     );
   }
 
@@ -200,7 +234,10 @@ export default function ConfigEditor(props: Readonly<ConfigEditorProps>) {
       void draftPersistence
         .load()
         .then((stored) => {
-          if (stored) setDraft(withCompleteCategories(withAutoSkus(stored)));
+          if (stored)
+            setDraft(
+              withAutoPageSlugs(withCompleteCategories(withAutoSkus(stored))),
+            );
         })
         .finally(() => setIsDraftLoaded(true));
     });
@@ -223,10 +260,12 @@ export default function ConfigEditor(props: Readonly<ConfigEditorProps>) {
         : new Map(validation.issues.map((issue) => [issue.field, issue.code])),
     [validation],
   );
-  const { siteHasError, productsWithErrors, categoriesWithErrors } = useMemo(
-    () => toTreeErrors(validation),
-    [validation],
-  );
+  const {
+    siteHasError,
+    productsWithErrors,
+    categoriesWithErrors,
+    pagesWithErrors,
+  } = useMemo(() => toTreeErrors(validation), [validation]);
   const messages: Record<ValidationCode, string> = {
     [ValidationCode.Required]: texts.errorRequired,
     [ValidationCode.Email]: texts.errorEmail,
@@ -238,6 +277,10 @@ export default function ConfigEditor(props: Readonly<ConfigEditorProps>) {
     [ValidationCode.Duplicate]: texts.errorDuplicate,
     [ValidationCode.DuplicateSku]: texts.errorDuplicateSku,
     [ValidationCode.DuplicateCategory]: texts.errorDuplicateCategory,
+    [ValidationCode.InvalidCategoryParent]: texts.errorCategoryParent,
+    [ValidationCode.CategoryCycle]: texts.errorCategoryCycle,
+    [ValidationCode.Slug]: texts.errorSlug,
+    [ValidationCode.DuplicatePage]: texts.errorDuplicatePage,
     [ValidationCode.Sku]: texts.errorSku,
   };
 
@@ -270,6 +313,8 @@ export default function ConfigEditor(props: Readonly<ConfigEditorProps>) {
     section.kind === EditorSectionKind.Product ? section.index : undefined;
   const selectedCategoryIndex =
     section.kind === EditorSectionKind.Category ? section.index : undefined;
+  const selectedPageIndex =
+    section.kind === EditorSectionKind.Page ? section.index : undefined;
 
   /**
    * Localized validation message of one draft field, or `undefined` while the
@@ -343,8 +388,8 @@ export default function ConfigEditor(props: Readonly<ConfigEditorProps>) {
 
   /**
    * Replaces one field of a category in the draft. A name change also rewrites
-   * that name in every product that belongs to the category, so membership and
-   * category identity never drift apart.
+   * that name in every product that belongs to the category and in every child
+   * that points at it, so membership, hierarchy and identity never drift apart.
    * @param index Position of the category being edited.
    * @param field Category field being edited.
    * @param value New value typed by the user.
@@ -357,20 +402,28 @@ export default function ConfigEditor(props: Readonly<ConfigEditorProps>) {
     changeDraft((current) => {
       const category = current.categories[index];
       if (!category) return current;
-      const products =
-        field === CategoryEditorField.Name && value.trim() !== ""
-          ? renameCategoryInProducts(
-              current.products,
-              category.name,
-              value.trim(),
-            )
-          : current.products;
+      const renaming =
+        field === CategoryEditorField.Name && value.trim() !== "";
+      const products = renaming
+        ? renameCategoryInProducts(
+            current.products,
+            category.name,
+            value.trim(),
+          )
+        : current.products;
+      const categories = current.categories.map((entry, categoryIndex) =>
+        categoryIndex === index ? { ...entry, [field]: value } : entry,
+      );
       return {
         ...current,
         products,
-        categories: current.categories.map((entry, categoryIndex) =>
-          categoryIndex === index ? { ...entry, [field]: value } : entry,
-        ),
+        categories: renaming
+          ? renameCategoryParentReferences(
+              categories,
+              category.name,
+              value.trim(),
+            )
+          : categories,
       };
     });
   }
@@ -522,7 +575,8 @@ export default function ConfigEditor(props: Readonly<ConfigEditorProps>) {
 
   /**
    * Removes one category from the draft and from every product that declared
-   * it, then re-plans the open section just like a product deletion does.
+   * it. Its children become roots, then the open section is re-planned just
+   * like a product deletion does.
    * @param index Position of the category being removed.
    */
   function removeCategory(index: number): void {
@@ -532,8 +586,11 @@ export default function ConfigEditor(props: Readonly<ConfigEditorProps>) {
     changeDraft((current) => ({
       ...current,
       products: removeCategoryFromProducts(current.products, category.name),
-      categories: current.categories.filter(
-        (_, categoryIndex) => categoryIndex !== index,
+      categories: clearCategoryParentReferences(
+        current.categories.filter(
+          (_, categoryIndex) => categoryIndex !== index,
+        ),
+        category.name,
       ),
     }));
     setSection((current) => {
@@ -544,6 +601,94 @@ export default function ConfigEditor(props: Readonly<ConfigEditorProps>) {
           kind: EditorSectionKind.Category,
           index: current.index - 1,
         };
+      return current;
+    });
+  }
+
+  /**
+   * Replaces one field of a content page in the draft. Editing the slug marks
+   * it as manual, so later title changes no longer overwrite it.
+   * @param index Position of the page being edited.
+   * @param field Page field being edited.
+   * @param value New value typed by the user.
+   */
+  function updatePage(
+    index: number,
+    field: PageTextField,
+    value: string,
+  ): void {
+    changeDraft((current) => ({
+      ...current,
+      pages: current.pages.map((page, pageIndex) => {
+        if (pageIndex !== index) return page;
+        if (field === PageTextField.Slug) {
+          return { ...page, slug: value.toLowerCase(), slugAuto: false };
+        }
+        return { ...page, [field]: value };
+      }),
+    }));
+  }
+
+  /**
+   * Restores the automatic generation of one page's slug, so it is rebuilt from
+   * the current title with a free suffix if another page already took it.
+   * @param index Position of the page whose slug is regenerated.
+   */
+  function generatePageSlug(index: number): void {
+    changeDraft((current) => ({
+      ...current,
+      pages: current.pages.map((page, pageIndex) =>
+        pageIndex === index ? { ...page, slugAuto: true } : page,
+      ),
+    }));
+  }
+
+  /**
+   * Appends one empty content page to the draft and opens its page, so the user
+   * lands on its fields. The new page takes the next incremental id, which is
+   * never reused after a deletion.
+   */
+  function addPage(): void {
+    const index = draft.pages.length;
+    const id = nextPageId(draft.pages);
+    setAddAttempted(false);
+    changeDraft((current) => ({
+      ...current,
+      pages: [...current.pages, createEmptyPage(id)],
+    }));
+    setSection({ kind: EditorSectionKind.Page, index });
+  }
+
+  /**
+   * Confirms the page being edited and opens a new empty one, but only when that
+   * page has no validation issues. A blocked attempt keeps the user on the same
+   * page and reveals the inline message through `addAttempted`.
+   * @param index Position of the page being confirmed.
+   */
+  function commitAndAddPage(index: number): void {
+    if (pagesWithErrors.has(index)) {
+      setAddAttempted(true);
+      return;
+    }
+    addPage();
+  }
+
+  /**
+   * Removes one content page from the draft and re-plans the open section just
+   * like a category deletion does.
+   * @param index Position of the page being removed.
+   */
+  function removePage(index: number): void {
+    setAddAttempted(false);
+    changeDraft((current) => ({
+      ...current,
+      pages: current.pages.filter((_, pageIndex) => pageIndex !== index),
+    }));
+    setSection((current) => {
+      if (current.kind !== EditorSectionKind.Page) return current;
+      if (current.index === index) return { kind: EditorSectionKind.Config };
+      if (current.index > index)
+        return { kind: EditorSectionKind.Page, index: current.index - 1 };
       return current;
     });
   }
@@ -617,6 +762,8 @@ export default function ConfigEditor(props: Readonly<ConfigEditorProps>) {
         kind: EditorSectionKind.Category,
         index: node.categoryIndex,
       });
+    } else if (node.pageIndex !== undefined) {
+      setSection({ kind: EditorSectionKind.Page, index: node.pageIndex });
     } else {
       setSection({ kind: EditorSectionKind.Config });
     }
@@ -632,6 +779,8 @@ export default function ConfigEditor(props: Readonly<ConfigEditorProps>) {
       goTo(productInputId(section.index, ProductEditorField.Name));
     else if (section.kind === EditorSectionKind.Category)
       goTo(categoryInputId(section.index, CategoryEditorField.Name));
+    else if (section.kind === EditorSectionKind.Page)
+      goTo(pageInputId(section.index, PageTextField.Title));
     else goTo(siteInputId(SiteTextField.Name));
   }, [sectionKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -643,14 +792,18 @@ export default function ConfigEditor(props: Readonly<ConfigEditorProps>) {
         hasProducts={draft.products.length > 0}
         selectedProductIndex={selectedProductIndex}
         selectedCategoryIndex={selectedCategoryIndex}
+        selectedPageIndex={selectedPageIndex}
         siteHasError={siteHasError}
         productsWithErrors={productsWithErrors}
         categoriesWithErrors={categoriesWithErrors}
+        pagesWithErrors={pagesWithErrors}
         onSelectFileNode={selectFileNode}
         onAddProduct={addProduct}
         onAddCategory={addCategory}
+        onAddPage={addPage}
         onDeleteProduct={removeProduct}
         onDeleteCategory={removeCategory}
+        onDeletePage={removePage}
         onAddFolder={addFolder}
         onDeleteFolder={deleteFolder}
         onMoveProduct={moveProduct}
@@ -698,6 +851,7 @@ export default function ConfigEditor(props: Readonly<ConfigEditorProps>) {
                 texts={texts}
                 index={section.index}
                 category={draft.categories[section.index]}
+                categories={draft.categories}
                 products={draft.products
                   .map((product, index) => ({ product, index }))
                   .filter(({ product }) =>
@@ -721,6 +875,24 @@ export default function ConfigEditor(props: Readonly<ConfigEditorProps>) {
                 onAddNext={() => commitAndAddCategory(section.index)}
                 showAddError={
                   addAttempted && categoriesWithErrors.has(section.index)
+                }
+              />
+            )}
+          {section.kind === EditorSectionKind.Page &&
+            draft.pages[section.index] && (
+              <PageSection
+                texts={texts}
+                index={section.index}
+                page={draft.pages[section.index]}
+                getError={errorText}
+                onChange={(field, value) =>
+                  updatePage(section.index, field, value)
+                }
+                onGenerateSlug={() => generatePageSlug(section.index)}
+                onRemove={() => removePage(section.index)}
+                onAddNext={() => commitAndAddPage(section.index)}
+                showAddError={
+                  addAttempted && pagesWithErrors.has(section.index)
                 }
               />
             )}

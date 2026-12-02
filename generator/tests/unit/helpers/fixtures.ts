@@ -6,6 +6,8 @@ import {
   BLANK_PRICE,
   type Category,
   type CategoryDraft,
+  type Page,
+  type PageDraft,
   type Product,
   type ProductDraft,
   type SiteConfig,
@@ -83,6 +85,38 @@ export function categoryWith(
 }
 
 /**
+ * Builds a content page draft out of partial overrides, so tests only specify
+ * the fields under check.
+ * @param overrides Partial page draft merged over an empty valid base.
+ * @returns A complete page draft ready to be validated or persisted.
+ */
+export function pageWith(overrides: Partial<PageDraft> = {}): PageDraft {
+  return {
+    id: 1,
+    title: "Sobre mí",
+    slug: "sobre-mi",
+    slugAuto: false,
+    summary: "",
+    body: "Texto de la página.",
+    ...overrides,
+  };
+}
+
+/**
+ * Builds a normalized content page out of partial overrides.
+ * @param overrides Partial normalized page merged over a minimal base.
+ * @returns A complete normalized page ready to be exported.
+ */
+export function normalizedPageWith(overrides: Partial<Page> = {}): Page {
+  return {
+    slug: "sobre-mi",
+    title: "Sobre mí",
+    body: "Texto de la página.",
+    ...overrides,
+  };
+}
+
+/**
  * Builds a site configuration draft out of partial overrides, merging the
  * nested site metadata, so tests only specify the fields under check.
  * @param overrides Partial draft merged over a valid base.
@@ -90,6 +124,7 @@ export function categoryWith(
  * @param overrides.folders Folder paths of the draft; defaults to none.
  * @param overrides.products Products of the draft; defaults to an empty catalog.
  * @param overrides.categories Categories of the draft; defaults to an empty list.
+ * @param overrides.pages Content pages of the draft; defaults to an empty list.
  * @returns A complete site configuration draft ready to be validated.
  */
 export function draftWith(
@@ -98,6 +133,7 @@ export function draftWith(
     folders?: string[];
     products?: ProductDraft[];
     categories?: CategoryDraft[];
+    pages?: PageDraft[];
   } = {},
 ): SiteConfigDraft {
   const base: SiteConfigDraft = {
@@ -109,12 +145,14 @@ export function draftWith(
     folders: [],
     products: [],
     categories: [],
+    pages: [],
   };
   return {
     site: { ...base.site, ...overrides.site },
     folders: overrides.folders ?? base.folders,
     products: overrides.products ?? base.products,
     categories: overrides.categories ?? base.categories,
+    pages: overrides.pages ?? base.pages,
   };
 }
 
@@ -126,6 +164,7 @@ export function draftWith(
  * @param overrides.folders Folder paths of the configuration; defaults to none.
  * @param overrides.products Products of the configuration; defaults to none.
  * @param overrides.categories Categories of the configuration; defaults to none.
+ * @param overrides.pages Content pages of the configuration; defaults to none.
  * @returns A complete normalized configuration ready to be exported.
  */
 export function siteConfigWith(
@@ -134,6 +173,7 @@ export function siteConfigWith(
     folders?: string[];
     products?: Product[];
     categories?: Category[];
+    pages?: Page[];
   } = {},
 ): SiteConfig {
   return {
@@ -146,5 +186,6 @@ export function siteConfigWith(
     folders: overrides.folders ?? [],
     products: overrides.products ?? [],
     categories: overrides.categories ?? [],
+    pages: overrides.pages ?? [],
   };
 }

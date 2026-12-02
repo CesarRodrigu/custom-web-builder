@@ -14,6 +14,7 @@ import {
   siteConfigDraftSchema,
   toValidationCode,
   type FieldIssue,
+  type PageDraft,
   type ProductDraft,
   type SiteConfigDraft,
   type SiteConfigValidation,
@@ -23,10 +24,14 @@ import type { CategoryDraft } from "@custom-web-builder/shared/catalog-schema";
 export {
   IMAGE_URL_PATTERN,
   PRICE_PATTERN,
+  PageTextField,
   ProductStatus,
   ProductTextField,
   SiteTextField,
   ValidationCode,
+  pageDraftSchema,
+  pageJsonSchema,
+  pageSchema,
   productSchema,
   siteConfigDraftSchema,
   siteMetaSchema,
@@ -40,6 +45,7 @@ export {
   isValidCategoryName,
   isValidFolderPath,
   matches,
+  PAGE_SLUG_PATTERN,
   categoryDraftSchema,
   categoryJsonSchema,
   categorySchema,
@@ -50,6 +56,9 @@ export {
   type CategoryDocument,
   type CategoryDraft,
   type FieldIssue,
+  type Page,
+  type PageDocument,
+  type PageDraft,
   type Product,
   type ProductDraft,
   type SiteConfig,
@@ -136,6 +145,46 @@ export function nextCategoryId(categories: readonly CategoryDraft[]): number {
 }
 
 /**
+ * Builds the id of the next content page to append: one above the highest id
+ * already in the draft, so ids grow monotonically and are never reused after a
+ * deletion.
+ * @param pages Current pages of the draft.
+ * @returns The next free page id; `1` for a site with no pages.
+ */
+export function nextPageId(pages: readonly PageDraft[]): number {
+  return pages.reduce((max, page) => Math.max(max, page.id), 0) + 1;
+}
+
+/**
+ * Refreshes the slug of every page still marked as automatic, in editor order.
+ * Manual slugs are reserved first, so an automatic one never takes a slug the
+ * user chose, and a numeric suffix disambiguates pages with the same title.
+ * @param draft Current configuration draft.
+ * @returns The draft with every automatic slug derived from its page title.
+ */
+export function withAutoPageSlugs(draft: SiteConfigDraft): SiteConfigDraft {
+  const taken = new Set<string>();
+  for (const page of draft.pages) {
+    if (page.slugAuto) continue;
+    const slug = page.slug.trim().toLowerCase();
+    if (slug !== "") taken.add(slug);
+  }
+  const pages = draft.pages.map((page) => {
+    if (!page.slugAuto) return page;
+    const base = toSlug(page.title) || "page";
+    let slug = base;
+    let suffix = 2;
+    while (taken.has(slug)) {
+      slug = `${base}-${suffix}`;
+      suffix += 1;
+    }
+    taken.add(slug);
+    return { ...page, slug };
+  });
+  return { ...draft, pages };
+}
+
+/**
  * Category fields the editor exposes as an input.
  */
 export const CategoryEditorField = {
@@ -143,6 +192,8 @@ export const CategoryEditorField = {
   Name: "name",
   /** Free text shown under the category name. */
   Description: "description",
+  /** Name of the parent category that groups this one. */
+  ParentName: "parentName",
 } as const satisfies Record<string, keyof CategoryDraft>;
 
 /** Category field the editor edits with one control. */
@@ -178,7 +229,12 @@ export function withCompleteCategories(
     ) {
       continue;
     }
-    result.push({ id: nextCategoryId(result), name, description: "" });
+    result.push({
+      id: nextCategoryId(result),
+      name,
+      description: "",
+      parentName: "",
+    });
   }
   return { ...draft, categories: result };
 }
@@ -207,6 +263,50 @@ export function renameCategoryInProducts(
       name.trim().toLowerCase() === previous ? next : name,
     ),
   }));
+}
+
+/**
+ * Rewrites the parent category of every row that points at a renamed category.
+ * The comparison ignores case so a purely lexical rename keeps the hierarchy,
+ * while a blank new name leaves the hierarchy untouched and lets the schema
+ * report the renamed category as required.
+ * @param categories Current categories of the draft.
+ * @param previousName Name the children currently point at.
+ * @param nextName New name typed by the user.
+ * @returns The categories with their parent names updated.
+ */
+export function renameCategoryParentReferences(
+  categories: readonly CategoryDraft[],
+  previousName: string,
+  nextName: string,
+): CategoryDraft[] {
+  const previous = previousName.trim().toLowerCase();
+  const next = nextName.trim();
+  if (previous === "" || next === "") return [...categories];
+  return categories.map((category) =>
+    (category.parentName ?? "").trim().toLowerCase() === previous
+      ? { ...category, parentName: next }
+      : category,
+  );
+}
+
+/**
+ * Clears the parent category of every row that points at a deleted category, so
+ * children become roots instead of keeping a dangling reference.
+ * @param categories Current categories of the draft.
+ * @param categoryName Name of the category being deleted.
+ * @returns The categories without that parent.
+ */
+export function clearCategoryParentReferences(
+  categories: readonly CategoryDraft[],
+  categoryName: string,
+): CategoryDraft[] {
+  const removed = categoryName.trim().toLowerCase();
+  return categories.map((category) =>
+    (category.parentName ?? "").trim().toLowerCase() === removed
+      ? { ...category, parentName: "" }
+      : category,
+  );
 }
 
 /**
@@ -346,6 +446,10 @@ export function withAutoSkus(draft: SiteConfigDraft): SiteConfigDraft {
 export const OptionalTextField = {
   /** Free text shown under the category name. */
   Description: "description",
+  /** Name of the parent category that groups this one. */
+  ParentName: "parentName",
+  /** Optional introductory text of a content page. */
+  Summary: "summary",
   /** Free text shown only on the product detail page. */
   LongDescription: "longDescription",
 } as const;
@@ -508,8 +612,8 @@ export function withFolderAncestors(paths: readonly string[]): string[] {
  * carried over as declared.
  *
  * Duplicate product names and SKUs are validated too, once the schema passes,
- * and raise their own issue per offending product. Duplicate category names
- * raise their own issue per offending category.
+ * and raise their own issue per offending product. Duplicate category names and
+ * page slugs raise their own issue per offending entry.
  * @param draft Raw configuration as edited in the form; text fields are strings.
  * @returns The normalized `SiteConfig` when every field is valid, otherwise
  * one `FieldIssue` per offending field, in schema order with the duplicate
@@ -535,7 +639,7 @@ export function parseSiteConfig(draft: SiteConfigDraft): SiteConfigValidation {
     return { valid: false, issues: duplicateIssues };
   }
 
-  const { site, folders, products, categories } = result.data;
+  const { site, folders, products, categories, pages } = result.data;
   return {
     valid: true,
     config: {
@@ -563,6 +667,13 @@ export function parseSiteConfig(draft: SiteConfigDraft): SiteConfigValidation {
       categories: categories.map((category) => ({
         name: category.name.trim(),
         ...optionalField("description", category.description),
+        ...optionalField("parentName", category.parentName),
+      })),
+      pages: pages.map((page) => ({
+        slug: page.slug.trim().toLowerCase(),
+        title: page.title.trim(),
+        ...optionalField("summary", page.summary),
+        body: page.body.trim(),
       })),
     },
   };

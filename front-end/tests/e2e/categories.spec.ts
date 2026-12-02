@@ -113,7 +113,7 @@ for (const { locale, path, heading } of indexPages) {
       );
       for (const category of categories.slice(0, 2)) {
         await expect(
-          page.getByRole("link", {
+          page.getByRole("main").getByRole("link", {
             name: new RegExp(`^${escapeRegExp(category.name)}(?=\\s|$)`),
           }),
         ).toBeVisible();
@@ -148,7 +148,10 @@ test("opens a category page from the product detail badges", async ({
   const category = productCategories(multiCategoryProduct)[0];
   await page.goto(productPath(multiCategoryProduct, "es"));
 
-  await page.getByRole("link", { name: category.name }).click();
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: category.name })
+    .click();
 
   await expect(page).toHaveURL(
     new RegExp(`${escapeRegExp(categoryPath(category, "es"))}$`),
@@ -168,7 +171,7 @@ test("shows every category a product belongs to", async ({ page }) => {
 
   for (const category of productCategories(multiCategoryProduct)) {
     await expect(
-      page.getByRole("link", { name: category.name }),
+      page.getByRole("main").getByRole("link", { name: category.name }),
     ).toHaveAttribute("href", categoryPath(category, "es"));
   }
 });

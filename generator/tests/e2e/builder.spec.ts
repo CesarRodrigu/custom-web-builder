@@ -195,6 +195,55 @@ test.describe("configuration editor in Spanish", () => {
     expect(productDocument).toContain("shortDescription: Texto breve");
   });
 
+  test("adds content pages, derives their slugs and exports them", async ({
+    page,
+  }) => {
+    await page.goto("/es/");
+    await waitForEditorHydration(page);
+
+    await page.getByLabel("Nombre del sitio").fill("Panadería María");
+    await page.getByRole("button", { name: "Añadir página" }).click();
+
+    await expect(page.getByRole("heading", { name: "Página 1" })).toBeVisible();
+    await expect(
+      page.getByText("Este campo es obligatorio.").first(),
+    ).toBeVisible();
+
+    await page.getByLabel("Título de la página").fill("Sobre mí");
+    await expect(page.getByLabel("Ruta de la página")).toHaveValue("sobre-mi");
+    await expect(page.getByRole("button", { name: "sobre-mi" })).toBeVisible();
+    await page.getByLabel("Introducción").fill("Quiénes somos");
+    await page.getByLabel("Contenido").fill("Somos una panadería familiar.");
+
+    await page
+      .getByRole("button", { name: "Añadir página y continuar" })
+      .click();
+    await expect(page.getByRole("heading", { name: "Página 2" })).toBeVisible();
+    await page.getByLabel("Título de la página").fill("Contacto");
+    await page.getByLabel("Contenido").fill("Escríbenos.");
+
+    await page.getByRole("button", { name: "Exportar", exact: true }).click();
+    const downloadPromise = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Descargar configuración" }).click();
+    const download = await downloadPromise;
+
+    const packageZip = await JSZip.loadAsync(
+      readFileSync(await download.path()),
+    );
+    const aboutDocument = await packageZip
+      .file("pages/sobre-mi.json")
+      ?.async("string");
+    expect(JSON.parse(aboutDocument ?? "")).toEqual({
+      $schema: "../schemas/page.schema.json",
+      id: "sobre-mi",
+      title: "Sobre mí",
+      summary: "Quiénes somos",
+      body: "Somos una panadería familiar.",
+    });
+    expect(packageZip.file("pages/contacto.json")).not.toBeNull();
+    expect(packageZip.file("schemas/page.schema.json")).not.toBeNull();
+  });
+
   test("edits a category, removes a product from it and exports the result", async ({
     page,
   }) => {
@@ -299,6 +348,33 @@ test.describe("configuration editor in Spanish", () => {
       description: "Coffee and soft drinks",
       products: [],
     });
+  });
+
+  test("exports the parent category chosen in the editor", async ({ page }) => {
+    await page.goto("/es/");
+    await waitForEditorHydration(page);
+
+    await page.getByLabel("Nombre del sitio").fill("Panadería María");
+    await page.getByRole("button", { name: "Añadir categoría" }).click();
+    await page.getByLabel("Nombre de la categoría").fill("Postres");
+    await page.getByRole("button", { name: "Añadir categoría" }).click();
+    await page.getByLabel("Nombre de la categoría").fill("Tartas");
+    await page.getByRole("combobox", { name: "Categoría padre" }).click();
+    await page.getByRole("option", { name: "Postres" }).click();
+
+    await page.getByRole("button", { name: "Exportar", exact: true }).click();
+    const downloadPromise = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Descargar configuración" }).click();
+    const download = await downloadPromise;
+    const packageZip = await JSZip.loadAsync(
+      readFileSync(await download.path()),
+    );
+    const tartas = JSON.parse(
+      (await packageZip.file("categories/tartas.json")?.async("string")) ??
+        "{}",
+    );
+
+    expect(tartas.parentId).toBe("postres");
   });
 
   test("marks a category file only when that category has a field error", async ({

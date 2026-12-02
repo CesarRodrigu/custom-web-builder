@@ -4,7 +4,7 @@ import {
   DRAFT_STORAGE_KEY,
   createWebStorageDraftPersistence,
 } from "@/lib/catalog/persistence/web-storage";
-import { draftWith, productWith } from "@tests/unit/helpers/fixtures";
+import { draftWith, pageWith, productWith } from "@tests/unit/helpers/fixtures";
 
 /** Storage methods the web storage adapter relies on. */
 type FakeStorage = Pick<Storage, "getItem" | "setItem">;
@@ -105,6 +105,23 @@ describe("createWebStorageDraftPersistence", () => {
 
     expect(loaded?.products[0]?.name).toBe(stale.products[0]?.name);
     expect(loaded?.products[0]?.mainImage).toBe("");
+  });
+
+  it("completes a stored content page missing a current field", async () => {
+    const stalePage = JSON.parse(JSON.stringify(pageWith({ id: 3 }))) as Record<
+      string,
+      unknown
+    >;
+    delete stalePage.body;
+    const stale = { ...draftWith(), pages: [stalePage] };
+    const persistence = createWebStorageDraftPersistence(
+      createFakeStorage({ [DRAFT_STORAGE_KEY]: JSON.stringify(stale) }),
+    );
+
+    const loaded = await persistence.load();
+
+    expect(loaded?.pages[0]?.body).toBe("");
+    expect(loaded?.pages[0]?.title).toBe(pageWith({ id: 3 }).title);
   });
 
   it("drops stale keys of stored contents that otherwise fit the draft shape", async () => {

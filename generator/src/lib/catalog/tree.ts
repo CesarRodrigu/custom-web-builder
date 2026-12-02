@@ -7,7 +7,8 @@
  * regardless of whether the current draft is still valid. Folders created by
  * the user appear under `products/` even while empty, and a product dropped
  * into one is shown inside it. Generated category documents appear under a
- * `categories/` folder with the same ids the export writes. The one intentional difference is the fallback
+ * `categories/` folder with the same ids the export writes, and generated
+ * content pages under `pages/`. The one intentional difference is the fallback
  * file name of a product whose name has no slug: the preview numbers it with
  * the stable product id (so deleting a product never shifts the names below
  * it) while the export uses the catalog position of the validated
@@ -16,9 +17,11 @@
 import { defaultExportFormat } from "@/lib/export/formats/format";
 import {
   CATEGORIES_FOLDER,
+  PAGES_FOLDER,
   PRODUCTS_FOLDER,
   SITE_FILE,
   buildCategoryDocuments,
+  buildPageDocuments,
   toProductPaths,
 } from "@/lib/export/package";
 import type { Product, SiteConfigDraft } from "@/lib/catalog/schema";
@@ -65,6 +68,8 @@ export interface FileNode {
   productId?: number;
   /** Position of the category behind the file, or undefined when the file is not a category file. */
   categoryIndex?: number;
+  /** Position of the content page behind the file, or undefined when the file is not a page file. */
+  pageIndex?: number;
 }
 
 /** Any node of the package tree: either a folder or a file. */
@@ -83,7 +88,10 @@ function insertPath(
   folder: FolderNode,
   segments: string[],
   path: string,
-  identity: Pick<FileNode, "productIndex" | "productId" | "categoryIndex"> = {},
+  identity: Pick<
+    FileNode,
+    "productIndex" | "productId" | "categoryIndex" | "pageIndex"
+  > = {},
 ): void {
   const [head, ...rest] = segments;
   if (rest.length === 0) {
@@ -234,6 +242,27 @@ export function buildFileTree(draft: SiteConfigDraft): FileTreeNode[] {
     );
   });
   nodes.push(categoriesFolder);
+
+  const pagesFolder: FolderNode = {
+    type: FileTreeNodeType.Folder,
+    name: PAGES_FOLDER,
+    path: PAGES_FOLDER,
+    children: [],
+  };
+  buildPageDocuments(
+    draft.pages.map((page) => ({
+      slug: page.slug,
+      title: page.title,
+      ...(page.summary ? { summary: page.summary } : {}),
+      body: page.body,
+    })),
+  ).forEach((document, index) => {
+    const fileName = `${document.id}.${defaultExportFormat.fileExtension}`;
+    insertPath(pagesFolder, [fileName], `${PAGES_FOLDER}/${fileName}`, {
+      pageIndex: index,
+    });
+  });
+  nodes.push(pagesFolder);
 
   return nodes;
 }

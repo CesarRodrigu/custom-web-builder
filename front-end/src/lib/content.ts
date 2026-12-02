@@ -2,11 +2,12 @@
  * Reads the configuration package the generator exports from the content
  * collections defined in `src/content.config.ts`.
  *
- * Both collections declare their relationship as an Astro reference on the
- * property that holds it: `categories` on products and `products` on
- * categories. Only `loadProducts` and `loadCategories` depend on the Astro
- * source and resolve those references, so a live collection replaces their
- * bodies and leaves the catalog builder untouched.
+ * The product and category collections declare their relationship as an Astro
+ * reference on the property that holds it: `categories` on products and
+ * `products` on categories. Only the load functions depend on the Astro source,
+ * so a live collection replaces their bodies and leaves the page components
+ * untouched. Content pages carry no references: they are rendered as one route
+ * each and linked from the site header.
  */
 import { getCollection, getEntries } from "astro:content";
 import {
@@ -17,7 +18,10 @@ import {
 import type { CatalogCategory, ResolvedCategoryDocument } from "@/lib/category";
 import type { Locale } from "@/config/site";
 import type { GetStaticPathsOptions, GetStaticPathsResult } from "astro";
-import type { ParsedProduct } from "@custom-web-builder/shared/catalog-schema";
+import type {
+  PageDocument,
+  ParsedProduct,
+} from "@custom-web-builder/shared/catalog-schema";
 import { productsPageSize } from "@/config/catalog";
 
 /** Entry shape shared by build-time and live content collections. */
@@ -137,6 +141,7 @@ export async function loadCategories(): Promise<CatalogCategory[]> {
         ...(entry.data.description
           ? { description: entry.data.description }
           : {}),
+        ...(entry.data.parentId ? { parentId: entry.data.parentId } : {}),
         products,
       };
     }),
@@ -186,4 +191,52 @@ export async function getCategoryStaticPaths(): Promise<GetStaticPathsResult> {
     params: { id: category.id },
     props: { category },
   }));
+}
+
+/** Content page ready to render, with the collection entry id as its route id. */
+export type SitePage = Pick<PageDocument, "title" | "summary" | "body"> & {
+  id: string;
+};
+
+/**
+ * Reads every content page exported by the generator.
+ *
+ * This is one of the functions tied to the collection API. A live source
+ * replaces its body with `getLiveCollection`, unwraps `entries` and handles
+ * `error`, and leaves the page component untouched.
+ * @returns Content pages with their route ids.
+ */
+export async function loadPages(): Promise<SitePage[]> {
+  const entries = await getCollection("pages");
+
+  return entries.map((entry) => ({
+    id: entry.id,
+    title: entry.data.title,
+    ...(entry.data.summary ? { summary: entry.data.summary } : {}),
+    body: entry.data.body,
+  }));
+}
+
+/**
+ * Builds one static path per content page of the site.
+ * @returns One path per page, with the page as prop.
+ */
+export async function getPageStaticPaths(): Promise<GetStaticPathsResult> {
+  const pages = await loadPages();
+
+  return pages.map((page) => ({
+    params: { id: page.id },
+    props: { page },
+  }));
+}
+
+/**
+ * Reads the title and route id of every content page for the site navigation.
+ * @returns One link per content page, in collection order.
+ */
+export async function loadPageLinks(): Promise<
+  Pick<SitePage, "id" | "title">[]
+> {
+  const pages = await loadPages();
+  return pages.map(({ id, title }) => ({ id, title }));
 }

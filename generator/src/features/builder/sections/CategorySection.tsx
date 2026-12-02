@@ -1,5 +1,5 @@
 /**
- * Category page of the editor: the editable name and description of one
+ * Category page of the editor: the editable name, description and parent of one
  * category, the products that currently belong to it with an action to remove
  * each one, and the buttons that delete the category or confirm it and open a
  * new empty one.
@@ -12,6 +12,7 @@ import RemoveCategoryButton from "@/features/builder/components/RemoveCategoryBu
 import type { BuilderTexts } from "@/features/builder/builder-texts";
 import { categoryInputId } from "@/features/builder/editor-section";
 import BigTextField from "@/features/builder/fields/BigTextField";
+import SelectField from "@/features/builder/fields/SelectField";
 import TextField from "@/features/builder/fields/TextField";
 import { CategoryEditorField, type CategoryDraft } from "@/lib/catalog/schema";
 
@@ -29,6 +30,8 @@ interface CategorySectionProps {
   index: number;
   /** Category being edited. */
   category: CategoryDraft;
+  /** Every category of the catalog, used to choose the parent. */
+  categories: readonly CategoryDraft[];
   /** Products whose category list includes this category, in catalog order. */
   products: readonly CategoryProductItem[];
   /**
@@ -51,9 +54,9 @@ interface CategorySectionProps {
 }
 
 /**
- * Renders one category page with its name and description fields and the list
- * of related products, using the category id as the heading number while the
- * user has not typed the name yet.
+ * Renders one category page with its name, description and parent fields and
+ * the list of related products, using the category id as the heading number
+ * while the user has not typed the name yet.
  * @param props Page data, the category draft and its change callbacks.
  * @returns The page markup.
  */
@@ -61,6 +64,7 @@ export function CategorySection(props: Readonly<CategorySectionProps>) {
   const {
     index,
     category,
+    categories,
     products,
     getError,
     onChange,
@@ -70,6 +74,13 @@ export function CategorySection(props: Readonly<CategorySectionProps>) {
     showAddError,
     texts,
   } = props;
+  const parentFieldId = categoryInputId(index, CategoryEditorField.ParentName);
+  const parentError = getError(
+    `categories.${index}.${CategoryEditorField.ParentName}`,
+  );
+  const parentOptions = categories.filter(
+    (entry, entryIndex) => entryIndex !== index && entry.name.trim() !== "",
+  );
   return (
     <section className="flex flex-col gap-4">
       <h2 className="text-lg font-semibold">
@@ -95,6 +106,21 @@ export function CategorySection(props: Readonly<CategorySectionProps>) {
           `categories.${index}.${CategoryEditorField.Description}`,
         )}
         onChange={(value) => onChange(CategoryEditorField.Description, value)}
+      />
+      <SelectField
+        id={parentFieldId}
+        label={texts.categoryParentLabel}
+        description={texts.categoryParentHint}
+        value={category.parentName ?? ""}
+        errorText={parentError}
+        options={[
+          { value: "", label: texts.categoryParentNone },
+          ...parentOptions.map((entry) => ({
+            value: entry.name,
+            label: entry.name,
+          })),
+        ]}
+        onChange={(value) => onChange(CategoryEditorField.ParentName, value)}
       />
       <fieldset className="flex flex-col gap-2">
         <legend className="text-sm font-medium">

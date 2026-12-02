@@ -138,3 +138,22 @@ for (const {
     });
   });
 }
+
+test.describe("footer placement", () => {
+  test("sits at the bottom when the content is shorter than the viewport", async ({
+    page,
+  }) => {
+    const viewportHeight = 2000;
+    await page.setViewportSize({ width: 1280, height: viewportHeight });
+    await page.goto("/es/");
+
+    const documentHeight = await page.evaluate(
+      () => document.documentElement.scrollHeight,
+    );
+    expect(documentHeight).toBeLessThanOrEqual(viewportHeight + 1);
+
+    const footer = await page.getByRole("contentinfo").boundingBox();
+    expect(footer).not.toBeNull();
+    expect(footer!.y + footer!.height).toBeCloseTo(viewportHeight, 0);
+  });
+});

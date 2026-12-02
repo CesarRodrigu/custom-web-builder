@@ -45,7 +45,7 @@ for (const { locale, backToProducts } of detailPages) {
       ).toBeVisible();
       for (const category of productCategories(detailProduct)) {
         await expect(
-          page.getByRole("link", { name: category.name }),
+          page.getByRole("main").getByRole("link", { name: category.name }),
         ).toHaveAttribute("href", categoryPath(category, locale));
       }
       await expect(

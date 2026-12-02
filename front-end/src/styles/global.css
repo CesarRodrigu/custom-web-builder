@@ -122,7 +122,8 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply flex flex-col bg-background text-foreground;
+    min-block-size: 100dvb;
   }
   button:not(:disabled),
   [role="button"]:not(:disabled) {

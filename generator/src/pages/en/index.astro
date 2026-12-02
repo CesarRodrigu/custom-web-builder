@@ -38,6 +38,10 @@ const texts: HomeTexts = {
     categoryDescriptionLabel: "Category description",
     categoryDescriptionPlaceholder: "Freshly baked every morning",
     categoryDescriptionHint: "Short text shown under the category name.",
+    categoryParentLabel: "Parent category",
+    categoryParentNone: "No parent category",
+    categoryParentHint:
+      "Choose another category to show this one as a subcategory in navigation.",
     categoryProductsLabel: "Products in this category",
     categoryProductsHint:
       "Products are assigned from the Categories field of each product page.",
@@ -102,6 +106,8 @@ const texts: HomeTexts = {
     errorDuplicate: "Another product in the catalog already uses this name.",
     errorDuplicateCategory:
       "Another category in the catalog already uses this name.",
+    errorCategoryParent: "Choose an existing category other than this one.",
+    errorCategoryCycle: "This parent category leaves the hierarchy in a cycle.",
     errorSku: "Use uppercase letters, numbers and hyphens, with no spaces.",
     errorDuplicateSku: "Another product in the catalog already uses this SKU.",
     languageMockupLabel: "Change language",
@@ -127,6 +133,35 @@ const texts: HomeTexts = {
     removeFolderRemove: "Delete folder",
     errorFolder: 'Use letters, numbers and hyphens. Separate levels with "/".',
     unnamedProduct: "Product",
+    pageSection: "Site pages",
+    pageTitleLabel: "Page title",
+    pageTitlePlaceholder: "About us",
+    pageTitleHint: "Title shown in the header and in the navigation.",
+    pageSlugLabel: "Page path",
+    pageSlugPlaceholder: "about-us",
+    pageSlugHint:
+      "Derived from the title. You can edit it: lowercase letters, numbers and hyphens.",
+    generatePageSlug: "Generate path",
+    pageSummaryLabel: "Introduction",
+    pageSummaryPlaceholder: "A short sentence under the title",
+    pageSummaryHint: "Optional short text shown under the title.",
+    pageBodyLabel: "Content",
+    pageBodyPlaceholder:
+      "Write the page content here\nSeparate paragraphs with a blank line",
+    pageBodyHint: "Page text. Separate paragraphs with a blank line.",
+    addPage: "Add page",
+    addNextPage: "Add page and continue",
+    addNextPageError: "Fill in the marked fields before adding another page.",
+    removePage: "Delete page",
+    removePageTitle: "Delete this page?",
+    removePageDescription:
+      "The page will disappear from the generated site and cannot be recovered.",
+    removePageCancel: "Cancel",
+    removePageRemove: "Delete page",
+    deletePage: "Delete page",
+    unnamedPage: "Page",
+    errorSlug: "Use lowercase letters, numbers and hyphens, without spaces.",
+    errorDuplicatePage: "Another page of the site already uses this path.",
   },
 };
 ---

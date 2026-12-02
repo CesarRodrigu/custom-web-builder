@@ -1,0 +1,7 @@
+{
+  "$schema": "../schemas/page.schema.json",
+  "id": "horarios",
+  "title": "Horarios",
+  "summary": "Cuándo puedes encontrarnos en el local.",
+  "body": "De lunes a viernes abrimos a las 7:00 y cerramos a las 14:00, y por la tarde de 17:00 a 20:00. Los sábados abrimos solo por la mañana, de 7:30 a 14:00.\n\nLos domingos descansamos. Los días festivos publicamos el horario con antelación en este local y en nuestra cuenta de correo."
+}

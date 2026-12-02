@@ -1,0 +1,36 @@
+---
+import ContentPage, { type PageTexts } from "@/components/ContentPage.astro";
+import { site } from "@/config/site-content";
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import type { SitePage } from "@/lib/content";
+import { getPageStaticPaths } from "@/lib/content";
+
+const texts: PageTexts = {
+  navHome: "Home",
+  navProducts: "Products",
+  navCategories: "Categories",
+  navSubcategories: "Show subcategories",
+  eyebrow: "Page",
+  backToHome: "Back to home",
+  footerContact: "Contact",
+  footerRights: "All rights reserved.",
+};
+
+export const getStaticPaths = getPageStaticPaths;
+
+interface Props {
+  page: SitePage;
+}
+
+const { page } = Astro.props;
+---
+
+<BaseLayout
+  title={page.title}
+  description={page.summary ?? site.description}
+  siteName={site.name}
+  contactEmail={site.contactEmail}
+  layout={texts}
+>
+  <ContentPage texts={texts} page={page} />
+</BaseLayout>
