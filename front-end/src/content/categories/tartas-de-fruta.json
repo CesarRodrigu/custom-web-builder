@@ -1,7 +1,0 @@
-{
-  "$schema": "../schemas/category.schema.json",
-  "id": "tartas-de-fruta",
-  "name": "Tartas de fruta",
-  "parentId": "tartas",
-  "products": []
-}

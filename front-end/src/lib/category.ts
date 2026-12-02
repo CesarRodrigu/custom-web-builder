@@ -29,6 +29,8 @@ export interface CatalogCategory {
   description?: string;
   /** Id of the parent category, absent when the category is a root. */
   parentId?: string;
+  /** Nested route of the category, from its root ancestor down to its id. */
+  path: string;
   /** Referenced products that exist in the export, in document order. */
   products: CatalogProduct[];
 }
@@ -64,6 +66,7 @@ export function toCatalogCategory(
   const category: CatalogCategory = {
     id,
     name: document.name,
+    path: id,
     products: document.products.flatMap((reference) => {
       const productId =
         typeof reference === "string" ? reference : reference.id;

@@ -97,6 +97,48 @@ for (const {
       }
     });
 
+    test("links parent categories to their own pages", async ({ page }) => {
+      await page.goto(path);
+      await openCategoriesMenu(page, categoriesLabel);
+
+      const parents = rootCategories().filter(
+        (category) => categoryChildren(category).length > 0,
+      );
+      for (const category of parents) {
+        const trigger = page.getByRole("button", {
+          name: `${subcategoriesLabel}: ${category.name}`,
+          exact: true,
+        });
+        await expect(trigger).toHaveAttribute(
+          "href",
+          categoryPath(category, locale),
+        );
+        await expect(trigger.locator("svg")).toHaveCount(1);
+      }
+    });
+
+    test("navigates to a parent category when it is clicked", async ({
+      page,
+    }) => {
+      const category = rootCategories().find(
+        (item) => categoryChildren(item).length > 0,
+      );
+      test.skip(!category, "The exported catalog has no subcategories");
+
+      await page.goto(path);
+      await openCategoriesMenu(page, categoriesLabel);
+      await page
+        .getByRole("button", {
+          name: `${subcategoriesLabel}: ${category!.name}`,
+          exact: true,
+        })
+        .click();
+
+      await expect(page).toHaveURL(
+        new RegExp(`${escapeRegExp(categoryPath(category!, locale))}$`),
+      );
+    });
+
     test("reveals the subcategories of a parent on hover", async ({ page }) => {
       test.skip(!parent || !child, "The exported catalog has no subcategories");
 

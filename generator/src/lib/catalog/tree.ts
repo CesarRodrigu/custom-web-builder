@@ -7,13 +7,14 @@
  * regardless of whether the current draft is still valid. Folders created by
  * the user appear under `products/` even while empty, and a product dropped
  * into one is shown inside it. Generated category documents appear under a
- * `categories/` folder with the same ids the export writes, and generated
- * content pages under `pages/`. The one intentional difference is the fallback
+ * `categories/` folder, nested in the folders their parent ids describe with
+ * the same ids the export writes, and generated content pages under `pages/`. The one intentional difference is the fallback
  * file name of a product whose name has no slug: the preview numbers it with
  * the stable product id (so deleting a product never shifts the names below
  * it) while the export uses the catalog position of the validated
  * configuration.
  */
+import { categoryPaths } from "@custom-web-builder/shared/catalog-schema";
 import { defaultExportFormat } from "@/lib/export/formats/format";
 import {
   CATEGORIES_FOLDER,
@@ -22,6 +23,7 @@ import {
   SITE_FILE,
   buildCategoryDocuments,
   buildPageDocuments,
+  toCategoryPath,
   toProductPaths,
 } from "@/lib/export/package";
 import type { Product, SiteConfigDraft } from "@/lib/catalog/schema";
@@ -214,18 +216,24 @@ export function buildFileTree(draft: SiteConfigDraft): FileTreeNode[] {
     ]),
   );
   const represented = new Set<number>();
-  buildCategoryDocuments(
+  const categoryDocuments = buildCategoryDocuments(
     productFiles,
     draft.categories,
     defaultExportFormat,
-  ).forEach((category) => {
-    const fileName = `${category.id}.${defaultExportFormat.fileExtension}`;
+  );
+  const categoryPathsById = categoryPaths(categoryDocuments);
+  categoryDocuments.forEach((category) => {
+    const path = toCategoryPath(
+      category,
+      categoryPathsById,
+      defaultExportFormat,
+    );
     const categoryIndex = indexByName.get(category.name.toLowerCase());
     if (categoryIndex !== undefined) represented.add(categoryIndex);
     insertPath(
       categoriesFolder,
-      [fileName],
-      `${CATEGORIES_FOLDER}/${fileName}`,
+      path.split("/").slice(1),
+      path,
       categoryIndex === undefined ? {} : { categoryIndex },
     );
   });

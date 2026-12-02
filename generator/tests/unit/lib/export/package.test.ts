@@ -343,6 +343,39 @@ describe("buildSiteFileMap", () => {
     );
   });
 
+  it("writes subcategories in the folders their parents describe", () => {
+    const config = siteConfigWith({
+      products: [
+        normalizedProductWith({
+          name: "Tarta de manzana",
+          categories: ["Postres", "Tartas", "Tartas de fruta"],
+        }),
+      ],
+      categories: [
+        { name: "Postres" },
+        { name: "Tartas", parentName: "Postres" },
+        { name: "Tartas de fruta", parentName: "Tartas" },
+      ],
+    });
+
+    const files = buildSiteFileMap(config);
+
+    expect(
+      Object.keys(files).filter((path) => path.startsWith("categories/")),
+    ).toEqual([
+      "categories/postres.json",
+      "categories/postres/tartas.json",
+      "categories/postres/tartas/tartas-de-fruta.json",
+    ]);
+    expect(
+      JSON.parse(files["categories/postres/tartas.json"] ?? ""),
+    ).toMatchObject({ id: "tartas", parentId: "postres" });
+    expect(
+      JSON.parse(files["categories/postres/tartas/tartas-de-fruta.json"] ?? "")
+        .$schema,
+    ).toBe("../../../schemas/category.schema.json");
+  });
+
   it("writes the Zod generated JSON Schemas in every export format", () => {
     for (const format of exportFormats) {
       const files = buildSiteFileMap(siteConfigWith(), format);

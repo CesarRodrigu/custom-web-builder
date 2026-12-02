@@ -43,7 +43,7 @@ function toNavCategories(nodes: readonly CategoryTreeNode[]): NavCategory[] {
   return nodes.map((node) => ({
     id: node.category.id,
     name: node.category.name,
-    href: getRelativeLocaleUrl(locale, `/categories/${node.category.id}`),
+    href: getRelativeLocaleUrl(locale, `/categories/${node.category.path}`),
     children: toNavCategories(node.children),
   }));
 }

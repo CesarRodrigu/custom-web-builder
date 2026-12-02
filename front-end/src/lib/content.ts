@@ -18,9 +18,10 @@ import {
 import type { CatalogCategory, ResolvedCategoryDocument } from "@/lib/category";
 import type { Locale } from "@/config/site";
 import type { GetStaticPathsOptions, GetStaticPathsResult } from "astro";
-import type {
-  PageDocument,
-  ParsedProduct,
+import {
+  categoryPaths,
+  type PageDocument,
+  type ParsedProduct,
 } from "@custom-web-builder/shared/catalog-schema";
 import { productsPageSize } from "@/config/catalog";
 
@@ -74,6 +75,24 @@ export async function getCategoryProducts(
 }
 
 /**
+ * Reads the folder chain of every category of the collection.
+ *
+ * The chain is the same one the generator uses to place category documents,
+ * so product links, category cards and detail routes agree on one URL.
+ * @returns One nested path per category id.
+ */
+async function loadCategoryPaths(): Promise<Map<string, string>> {
+  const entries = await getCollection("categories");
+  const paths = categoryPaths(
+    entries.map((entry) => ({
+      id: entry.id,
+      parentId: entry.data.parentId,
+    })),
+  );
+  return new Map([...paths].map(([id, segments]) => [id, segments.join("/")]));
+}
+
+/**
  * Reads every product and resolves the categories it references.
  *
  * This is one of the two functions tied to the collection API. A live source
@@ -83,6 +102,7 @@ export async function getCategoryProducts(
  */
 export async function loadProducts(): Promise<CatalogProduct[]> {
   const entries = await getCollection("products");
+  const pathsById = await loadCategoryPaths();
 
   return Promise.all(
     entries.map(async (entry) => {
@@ -91,6 +111,7 @@ export async function loadProducts(): Promise<CatalogProduct[]> {
       const linkedCategories = referenced.map((category) => ({
         id: category.id,
         name: category.data.name,
+        path: pathsById.get(category.id) ?? category.id,
       }));
 
       return {
@@ -115,6 +136,7 @@ export async function loadProducts(): Promise<CatalogProduct[]> {
  */
 export async function loadCategories(): Promise<CatalogCategory[]> {
   const entries = await getCollection("categories");
+  const pathsById = await loadCategoryPaths();
 
   return Promise.all(
     entries.map(async (entry) => {
@@ -138,6 +160,7 @@ export async function loadCategories(): Promise<CatalogCategory[]> {
       return {
         id: entry.id,
         name: entry.data.name,
+        path: pathsById.get(entry.id) ?? entry.id,
         ...(entry.data.description
           ? { description: entry.data.description }
           : {}),
@@ -181,14 +204,15 @@ export async function getProductsPageStaticPaths(
 }
 
 /**
- * Builds one static path per category of the catalog.
- * @returns One path per category, with the category as prop.
+ * Builds one static path per category of the catalog. The parent chain becomes
+ * a nested route, so a category detail URL mirrors the exported folder tree.
+ * @returns One nested path per category, with the category as prop.
  */
 export async function getCategoryStaticPaths(): Promise<GetStaticPathsResult> {
   const categories = await loadCategories();
 
   return categories.map((category) => ({
-    params: { id: category.id },
+    params: { id: category.path },
     props: { category },
   }));
 }

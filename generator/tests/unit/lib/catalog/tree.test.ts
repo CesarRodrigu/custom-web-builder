@@ -134,6 +134,60 @@ describe("buildFileTree", () => {
     ]);
   });
 
+  it("shows subcategories inside the folders of their parents", () => {
+    const tree = buildFileTree(
+      draftWith({
+        categories: [
+          categoryWith({ id: 1, name: "Postres" }),
+          categoryWith({ id: 2, name: "Tartas", parentName: "Postres" }),
+          categoryWith({
+            id: 3,
+            name: "Tartas de fruta",
+            parentName: "Tartas",
+          }),
+        ],
+      }),
+    );
+
+    const categoriesFolder = tree[2];
+    expect(
+      categoriesFolder?.type === "folder" ? categoriesFolder.children : [],
+    ).toEqual([
+      {
+        type: "file",
+        name: "postres",
+        path: "categories/postres.json",
+        categoryIndex: 0,
+      },
+      {
+        type: "folder",
+        name: "postres",
+        path: "categories/postres",
+        children: [
+          {
+            type: "file",
+            name: "tartas",
+            path: "categories/postres/tartas.json",
+            categoryIndex: 1,
+          },
+          {
+            type: "folder",
+            name: "tartas",
+            path: "categories/postres/tartas",
+            children: [
+              {
+                type: "file",
+                name: "tartas-de-fruta",
+                path: "categories/postres/tartas/tartas-de-fruta.json",
+                categoryIndex: 2,
+              },
+            ],
+          },
+        ],
+      },
+    ]);
+  });
+
   it("shows a product with several categories once", () => {
     const tree = buildFileTree(
       draftWith({

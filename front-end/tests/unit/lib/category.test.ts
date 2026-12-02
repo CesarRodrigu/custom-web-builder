@@ -58,7 +58,7 @@ function categoryWith(
   products: CatalogProduct[] = [],
   parentId?: string,
 ): CatalogCategory {
-  return { id, name, ...(parentId ? { parentId } : {}), products };
+  return { id, name, ...(parentId ? { parentId } : {}), path: id, products };
 }
 
 /**

@@ -45,7 +45,7 @@ const products: CatalogProduct[] = [
     ...baguette,
     id: "panes/baguette",
     categoryNames: ["Panes"],
-    linkedCategories: [{ id: "panes", name: "Panes" }],
+    linkedCategories: [{ id: "panes", name: "Panes", path: "panes" }],
   },
   {
     ...tart,
@@ -59,6 +59,7 @@ const categories: CatalogCategory[] = [
   {
     id: "panes",
     name: "Panes",
+    path: "panes",
     products: [{ ...baguette, id: "panes/baguette", categoryNames: ["Panes"] }],
   },
 ];
@@ -136,7 +137,7 @@ describe("loadCategories", () => {
     mocks.getEntries.mockResolvedValueOnce([undefined]);
 
     expect(await loadCategories()).toEqual([
-      { id: "panes", name: "Panes", products: [] },
+      { id: "panes", name: "Panes", path: "panes", products: [] },
     ]);
   });
 });
@@ -237,6 +238,34 @@ describe("getCategoryStaticPaths", () => {
           category: expect.objectContaining({ id: "panes", name: "Panes" }),
         },
       },
+    ]);
+  });
+
+  it("uses the parent chain as the route of a subcategory", async () => {
+    mocks.getCollection.mockImplementation((name: string) =>
+      Promise.resolve(
+        name === "products"
+          ? collectionProductEntries
+          : [
+              ...collectionCategoryEntries,
+              {
+                id: "tartas",
+                data: {
+                  id: "tartas",
+                  name: "Tartas",
+                  parentId: "panes",
+                  products: [],
+                },
+              },
+            ],
+      ),
+    );
+
+    const paths = await getCategoryStaticPaths();
+
+    expect(paths.map((path) => path.params.id)).toEqual([
+      "panes",
+      "panes/tartas",
     ]);
   });
 });

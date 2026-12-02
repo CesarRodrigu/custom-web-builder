@@ -61,6 +61,48 @@ export const categorySchema = categoryShape.extend({
 /** Category document read by the front-end from `categories/**`. */
 export type CategoryDocument = z.infer<typeof categorySchema>;
 
+/**
+ * Builds the folder chain of every category from its parent ids.
+ *
+ * Each value holds the ids from the root down to the category itself, so the
+ * same chain serves as the folder path of an exported document and as the
+ * segments of its detail URL. A category whose parent is absent from the
+ * collection, or whose ancestry closes a cycle, is treated as a root.
+ * @param categories Categories with their generated id and optional parent id.
+ * @returns One path per category id, in root-to-leaf order.
+ */
+export function categoryPaths(
+  categories: readonly { id: string; parentId?: string }[],
+): Map<string, string[]> {
+  const parents = new Map(
+    categories.map((category) => [category.id, category.parentId]),
+  );
+  const paths = new Map<string, string[]>();
+
+  for (const category of categories) {
+    if (paths.has(category.id)) continue;
+    const chain: string[] = [];
+    const seen = new Set<string>();
+    let current: string | undefined = category.id;
+
+    while (
+      current !== undefined &&
+      parents.has(current) &&
+      !seen.has(current)
+    ) {
+      seen.add(current);
+      chain.unshift(current);
+      current = parents.get(current);
+    }
+
+    chain.forEach((id, index) => {
+      if (!paths.has(id)) paths.set(id, chain.slice(0, index + 1));
+    });
+  }
+
+  return paths;
+}
+
 /** Normalized category of the configuration the generator exports. */
 export interface Category {
   /** Display name of the category. */

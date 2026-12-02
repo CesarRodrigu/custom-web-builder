@@ -9,6 +9,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { extname, join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  categoryPaths,
   ProductStatus,
   type CategoryDocument,
   type PageDocument,
@@ -212,7 +213,8 @@ export function categoryPath(
   category: CategoryDocument,
   locale: string,
 ): string {
-  return `/${locale}/categories/${category.id}/`;
+  const segments = categoryPaths(categories).get(category.id) ?? [category.id];
+  return `/${locale}/categories/${segments.join("/")}/`;
 }
 
 /**

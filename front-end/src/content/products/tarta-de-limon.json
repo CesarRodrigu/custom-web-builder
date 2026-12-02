@@ -1,0 +1,12 @@
+{
+  "$schema": "../schemas/product.schema.json",
+  "sku": "PANADERIA-TARTA-DE-LIMON-001",
+  "name": "Tarta de limón",
+  "price": 16.5,
+  "categories": ["Tartas de fruta"],
+  "shortDescription": "Tarta de limón con merengue tostado.",
+  "longDescription": "Masa quebrada, crema de limón y merengue ligeramente tostado.",
+  "stock": 8,
+  "mainImage": "https://placehold.co/500x500/svg?text=Tarta+de+lim%C3%B3n",
+  "images": ["https://placehold.co/500x500/svg?text=Tarta+de+lim%C3%B3n"]
+}

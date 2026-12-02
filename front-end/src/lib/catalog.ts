@@ -13,10 +13,12 @@ import {
 
 /** Category link shown on a product page. */
 export interface ProductCategoryLink {
-  /** Entry id of the category, used to build its URL. */
+  /** Entry id of the category. */
   id: string;
   /** Display name of the category. */
   name: string;
+  /** Nested route of the category, used to build its URL. */
+  path: string;
 }
 
 /** Product ready to render, with the collection entry id added to the exported document. */

@@ -14,6 +14,7 @@
  * one from the file name. This module builds the tree as a path/content map,
  * independent of how it is later delivered to the user.
  */
+import { categoryPaths } from "@custom-web-builder/shared/catalog-schema";
 import { toSlug } from "@custom-web-builder/shared/web-metadata";
 import {
   defaultExportFormat,
@@ -327,10 +328,33 @@ function withSchemaReference<T extends object>(
 }
 
 /**
+ * Builds the path of one category document under the categories folder.
+ *
+ * Ancestor ids become folders and the category id becomes the file name, so the
+ * exported tree mirrors the parent hierarchy.
+ * @param category Generated category document.
+ * @param pathsById Folder chains returned by `categoryPaths`.
+ * @param format Export format, which contributes the file extension.
+ * @returns Path like `categories/postres/tartas/tartas-de-fruta.json`.
+ */
+export function toCategoryPath(
+  category: Pick<CategoryDocument, "id">,
+  pathsById: ReadonlyMap<string, readonly string[]>,
+  format: ExportFormat,
+): string {
+  const path = pathsById.get(category.id) ?? [category.id];
+  return [
+    CATEGORIES_FOLDER,
+    ...path.slice(0, -1),
+    `${path.at(-1) ?? category.id}.${format.fileExtension}`,
+  ].join("/");
+}
+
+/**
  * Builds the whole configuration package as a path/content map: the site
  * configuration file, the folder list when the user created any folder, one
  * product document per catalog entry and one category document per distinct
- * category name.
+ * category name under the folders its parents describe.
  * @param config Validated site configuration, as returned by `parseSiteConfig`.
  * @param format Export format, which contributes the file extension and
  * serialization by delegating to the format's own serializer.
@@ -362,14 +386,18 @@ export function buildSiteFileMap(
       ),
     );
   });
-  buildCategoryDocuments(config.products, config.categories, format).forEach(
-    (document) => {
-      const path = `${CATEGORIES_FOLDER}/${document.id}.${format.fileExtension}`;
-      files[path] = format.serialize(
-        withSchemaReference(document, path, DOCUMENT_SCHEMA_FILES.category),
-      );
-    },
+  const categoryDocuments = buildCategoryDocuments(
+    config.products,
+    config.categories,
+    format,
   );
+  const categoryPathsById = categoryPaths(categoryDocuments);
+  categoryDocuments.forEach((document) => {
+    const path = toCategoryPath(document, categoryPathsById, format);
+    files[path] = format.serialize(
+      withSchemaReference(document, path, DOCUMENT_SCHEMA_FILES.category),
+    );
+  });
   buildPageDocuments(config.pages).forEach((document) => {
     const path = `${PAGES_FOLDER}/${document.id}.${format.fileExtension}`;
     files[path] = format.serialize(

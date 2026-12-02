@@ -369,9 +369,11 @@ test.describe("configuration editor in Spanish", () => {
     const packageZip = await JSZip.loadAsync(
       readFileSync(await download.path()),
     );
+    expect(packageZip.file("categories/postres.json")).not.toBeNull();
     const tartas = JSON.parse(
-      (await packageZip.file("categories/tartas.json")?.async("string")) ??
-        "{}",
+      (await packageZip
+        .file("categories/postres/tartas.json")
+        ?.async("string")) ?? "{}",
     );
 
     expect(tartas.parentId).toBe("postres");
