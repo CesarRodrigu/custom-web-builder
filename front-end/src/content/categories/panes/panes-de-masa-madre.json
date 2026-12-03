@@ -1,0 +1,7 @@
+{
+  "$schema": "../../schemas/category.schema.json",
+  "id": "panes-de-masa-madre",
+  "name": "Panes de masa madre",
+  "parentId": "panes",
+  "products": ["baguette-de-campo", "hogaza-de-centeno", "pan-de-masa-madre"]
+}

@@ -2,5 +2,13 @@
   "$schema": "../schemas/category.schema.json",
   "id": "panes",
   "name": "Panes",
-  "products": ["pan-de-masa-madre"]
+  "description": "Horneado a diario en el obrador con masa madre.",
+  "products": [
+    "baguette-de-campo",
+    "focaccia-de-romero",
+    "hogaza-de-centeno",
+    "pan-de-aceitunas",
+    "pan-de-masa-madre",
+    "pan-de-semillas"
+  ]
 }

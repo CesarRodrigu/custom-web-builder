@@ -1,0 +1,13 @@
+{
+  "$schema": "../schemas/product.schema.json",
+  "sku": "PANADERIA-HOJALDRE-DE-QUESO-001",
+  "name": "Hojaldre de queso",
+  "price": 2.8,
+  "categories": ["Bollería", "Bollería salada"],
+  "shortDescription": "Hojaldre de queso curado.",
+  "longDescription": "Hojaldre de mantequilla relleno de queso curado de oveja.",
+  "stock": 0,
+  "status": "not-for-sale",
+  "mainImage": "https://placehold.co/800x600/webp?text=Hojaldre+de+queso",
+  "images": ["https://placehold.co/800x600/webp?text=Hojaldre+de+queso"]
+}

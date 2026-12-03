@@ -1,0 +1,7 @@
+{
+  "$schema": "../../schemas/category.schema.json",
+  "id": "bolleria-salada",
+  "name": "Bollería salada",
+  "parentId": "bolleria",
+  "products": ["empanada-gallega", "hojaldre-de-queso"]
+}

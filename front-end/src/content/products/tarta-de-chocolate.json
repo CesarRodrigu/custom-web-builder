@@ -1,0 +1,15 @@
+{
+  "$schema": "../schemas/product.schema.json",
+  "sku": "PANADERIA-TARTA-DE-CHOCOLATE-001",
+  "name": "Tarta de chocolate",
+  "price": 21.5,
+  "categories": ["Tartas", "Tartas de chocolate", "Postres"],
+  "shortDescription": "Tarta de chocolate con ganache brillante.",
+  "longDescription": "Bizcocho de chocolate, relleno de ganache y cobertura espejo.",
+  "stock": 5,
+  "mainImage": "https://placehold.co/800x600/webp?text=Tarta+de+chocolate",
+  "images": [
+    "https://placehold.co/800x600/webp?text=Tarta+de+chocolate",
+    "https://placehold.co/1200x900/webp?text=Tarta+de+chocolate+-+detalle"
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "$schema": "../../../schemas/category.schema.json",
+  "id": "tartas-de-chocolate",
+  "name": "Tartas de chocolate",
+  "parentId": "tartas",
+  "products": ["tarta-de-chocolate", "tarta-sacher"]
+}

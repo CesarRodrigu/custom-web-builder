@@ -1,0 +1,12 @@
+{
+  "$schema": "../schemas/product.schema.json",
+  "sku": "PANADERIA-TARTA-SACHER-001",
+  "name": "Tarta Sacher",
+  "price": 22,
+  "categories": ["Tartas", "Tartas de chocolate", "Postres"],
+  "shortDescription": "Tarta Sacher con mermelada de albaricoque.",
+  "longDescription": "Receta clásica vienesa con chocolate negro y mermelada de albaricoque.",
+  "stock": 4,
+  "mainImage": "https://placehold.co/800x600/webp?text=Tarta+Sacher",
+  "images": ["https://placehold.co/800x600/webp?text=Tarta+Sacher"]
+}

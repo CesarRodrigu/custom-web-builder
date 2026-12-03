@@ -1,0 +1,16 @@
+{
+  "$schema": "../schemas/product.schema.json",
+  "sku": "PANADERIA-NAPOLITANA-DE-CHOCOLATE-001",
+  "name": "Napolitana de chocolate",
+  "price": 2.2,
+  "categories": ["Bollería", "Bollería dulce"],
+  "shortDescription": "Napolitana rellena de chocolate negro.",
+  "longDescription": "Hojaldre de mantequilla con cobertura de chocolate negro.",
+  "stock": 22,
+  "status": "recommended",
+  "mainImage": "https://placehold.co/800x600/webp?text=Napolitana+de+chocolate",
+  "images": [
+    "https://placehold.co/800x600/webp?text=Napolitana+de+chocolate",
+    "https://placehold.co/1200x900/webp?text=Napolitana+de+chocolate+-+detalle"
+  ]
+}

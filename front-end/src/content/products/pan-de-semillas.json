@@ -1,0 +1,12 @@
+{
+  "$schema": "../schemas/product.schema.json",
+  "sku": "PANADERIA-PAN-DE-SEMILLAS-001",
+  "name": "Pan de semillas",
+  "price": 4,
+  "categories": ["Panes", "Panes especiales"],
+  "shortDescription": "Pan de trigo con semillas de girasol y calabaza.",
+  "longDescription": "Miga tierna y corteza cubierta de semillas tostadas.",
+  "stock": 10,
+  "mainImage": "https://placehold.co/800x600/webp?text=Pan+de+semillas",
+  "images": ["https://placehold.co/800x600/webp?text=Pan+de+semillas"]
+}

@@ -1,0 +1,16 @@
+{
+  "$schema": "../schemas/product.schema.json",
+  "sku": "PANADERIA-FOCACCIA-DE-ROMERO-001",
+  "name": "Focaccia de romero",
+  "price": 4.8,
+  "categories": ["Panes", "Panes especiales"],
+  "shortDescription": "Focaccia de aceite de oliva y romero fresco.",
+  "longDescription": "Masa muy hidratada, aceite de oliva virgen extra y romero del huerto.",
+  "stock": 9,
+  "status": "recommended",
+  "mainImage": "https://placehold.co/800x600/webp?text=Focaccia+de+romero",
+  "images": [
+    "https://placehold.co/800x600/webp?text=Focaccia+de+romero",
+    "https://placehold.co/1200x900/webp?text=Focaccia+de+romero+-+detalle"
+  ]
+}

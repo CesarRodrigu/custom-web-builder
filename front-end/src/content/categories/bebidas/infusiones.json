@@ -1,0 +1,7 @@
+{
+  "$schema": "../../schemas/category.schema.json",
+  "id": "infusiones",
+  "name": "Infusiones",
+  "parentId": "bebidas",
+  "products": ["infusion-de-menta"]
+}

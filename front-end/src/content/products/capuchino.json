@@ -1,0 +1,12 @@
+{
+  "$schema": "../schemas/product.schema.json",
+  "sku": "PANADERIA-CAPUCHINO-001",
+  "name": "Capuchino",
+  "price": 2.6,
+  "categories": ["Bebidas", "Café"],
+  "shortDescription": "Café con leche emulsionada y cacao.",
+  "longDescription": "Espresso doble con leche vaporizada y una pizca de cacao por encima.",
+  "stock": 50,
+  "mainImage": "https://placehold.co/800x600/webp?text=Capuchino",
+  "images": ["https://placehold.co/800x600/webp?text=Capuchino"]
+}

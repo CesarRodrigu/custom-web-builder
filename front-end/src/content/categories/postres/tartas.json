@@ -3,5 +3,11 @@
   "id": "tartas",
   "name": "Tartas",
   "parentId": "postres",
-  "products": ["tarta-de-manzana"]
+  "products": [
+    "tarta-de-chocolate",
+    "tarta-de-limon",
+    "tarta-de-manzana",
+    "tarta-de-queso",
+    "tarta-sacher"
+  ]
 }

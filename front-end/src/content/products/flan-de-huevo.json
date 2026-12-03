@@ -1,0 +1,12 @@
+{
+  "$schema": "../schemas/product.schema.json",
+  "sku": "PANADERIA-FLAN-DE-HUEVO-001",
+  "name": "Flan de huevo",
+  "price": 3.9,
+  "categories": ["Postres"],
+  "shortDescription": "Flan de huevo casero con caramelo.",
+  "longDescription": "Huevos frescos, leche y vainilla, con caramelo hecho en el obrador.",
+  "stock": 10,
+  "mainImage": "https://placehold.co/800x600/webp?text=Flan+de+huevo",
+  "images": ["https://placehold.co/800x600/webp?text=Flan+de+huevo"]
+}

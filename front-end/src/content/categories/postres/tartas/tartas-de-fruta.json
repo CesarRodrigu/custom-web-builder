@@ -3,5 +3,5 @@
   "id": "tartas-de-fruta",
   "name": "Tartas de fruta",
   "parentId": "tartas",
-  "products": ["tarta-de-limon"]
+  "products": ["tarta-de-limon", "tarta-de-manzana"]
 }

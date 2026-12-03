@@ -1,0 +1,12 @@
+{
+  "$schema": "../schemas/product.schema.json",
+  "sku": "PANADERIA-ENSAIMADA-001",
+  "name": "Ensaimada",
+  "price": 2.6,
+  "categories": ["Bollería", "Bollería dulce"],
+  "shortDescription": "Ensaimada rellena de cabello de ángel.",
+  "longDescription": "Masa enrollada, con cabello de ángel y un velo de azúcar glas.",
+  "stock": 12,
+  "mainImage": "https://placehold.co/800x600/webp?text=Ensaimada",
+  "images": ["https://placehold.co/800x600/webp?text=Ensaimada"]
+}

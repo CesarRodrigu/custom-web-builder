@@ -8,10 +8,16 @@ import {
   rootCategories,
 } from "@tests/e2e/content";
 
-const parent = rootCategories().find(
-  (category) => categoryChildren(category).length > 0,
+const parent = rootCategories().find((category) =>
+  categoryChildren(category).some(
+    (child) => categoryChildren(child).length > 0,
+  ),
 );
-const child = parent ? categoryChildren(parent)[0] : undefined;
+const child = parent
+  ? categoryChildren(parent).find(
+      (candidate) => categoryChildren(candidate).length > 0,
+    )
+  : undefined;
 const grandchild = child ? categoryChildren(child)[0] : undefined;
 
 /**

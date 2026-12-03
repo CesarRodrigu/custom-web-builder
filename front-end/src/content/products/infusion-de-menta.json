@@ -1,0 +1,12 @@
+{
+  "$schema": "../schemas/product.schema.json",
+  "sku": "PANADERIA-INFUSION-DE-MENTA-001",
+  "name": "Infusión de menta",
+  "price": 2,
+  "categories": ["Bebidas", "Infusiones"],
+  "shortDescription": "Infusión de menta fresca.",
+  "longDescription": "Hojas de menta fresca en agua caliente, servida con miel aparte.",
+  "stock": 25,
+  "mainImage": "https://placehold.co/800x600/webp?text=Infusi%C3%B3n+de+menta",
+  "images": ["https://placehold.co/800x600/webp?text=Infusi%C3%B3n+de+menta"]
+}

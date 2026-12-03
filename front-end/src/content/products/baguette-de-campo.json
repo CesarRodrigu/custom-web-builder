@@ -1,0 +1,12 @@
+{
+  "$schema": "../schemas/product.schema.json",
+  "sku": "PANADERIA-BAGUETTE-DE-CAMPO-001",
+  "name": "Baguette de campo",
+  "price": 2.4,
+  "categories": ["Panes", "Panes de masa madre"],
+  "shortDescription": "Baguette de corteza fina y miga alveolada.",
+  "longDescription": "Se hornea dos veces al día para que llegue tibia a la mesa.",
+  "stock": 30,
+  "mainImage": "https://placehold.co/800x600/webp?text=Baguette+de+campo",
+  "images": ["https://placehold.co/800x600/webp?text=Baguette+de+campo"]
+}
