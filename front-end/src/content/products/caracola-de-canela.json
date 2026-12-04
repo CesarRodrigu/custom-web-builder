@@ -7,6 +7,8 @@
   "shortDescription": "Caracola de canela con glaseado ligero.",
   "longDescription": "Masa fermentada con canela de Ceilán y un glaseado suave de azúcar.",
   "stock": 15,
-  "mainImage": "https://placehold.co/800x600/webp?text=Caracola+de+canela",
-  "images": ["https://placehold.co/800x600/webp?text=Caracola+de+canela"]
+  "mainImage": "https://placehold.co/720x720/e0f2fe/075985/webp?text=Caracola+de+canela",
+  "images": [
+    "https://placehold.co/720x720/e0f2fe/075985/webp?text=Caracola+de+canela"
+  ]
 }

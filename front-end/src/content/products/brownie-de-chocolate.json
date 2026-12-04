@@ -7,6 +7,8 @@
   "shortDescription": "Brownie denso con nueces.",
   "longDescription": "Chocolate negro, mantequilla y nueces troceadas. Se vende por porciones.",
   "stock": 18,
-  "mainImage": "https://placehold.co/800x600/webp?text=Brownie+de+chocolate",
-  "images": ["https://placehold.co/800x600/webp?text=Brownie+de+chocolate"]
+  "mainImage": "https://placehold.co/1000x1000/059669/ffffff/webp?text=Brownie+de+chocolate",
+  "images": [
+    "https://placehold.co/1000x1000/059669/ffffff/webp?text=Brownie+de+chocolate"
+  ]
 }

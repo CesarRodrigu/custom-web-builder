@@ -7,9 +7,9 @@
   "shortDescription": "Tarta de chocolate con ganache brillante.",
   "longDescription": "Bizcocho de chocolate, relleno de ganache y cobertura espejo.",
   "stock": 5,
-  "mainImage": "https://placehold.co/800x600/webp?text=Tarta+de+chocolate",
+  "mainImage": "https://placehold.co/960x540/e0f2fe/075985/webp?text=Tarta+de+chocolate",
   "images": [
-    "https://placehold.co/800x600/webp?text=Tarta+de+chocolate",
-    "https://placehold.co/1200x900/webp?text=Tarta+de+chocolate+-+detalle"
+    "https://placehold.co/960x540/e0f2fe/075985/webp?text=Tarta+de+chocolate",
+    "https://placehold.co/1920x1080/0f766e/ffffff/webp?text=Tarta+de+chocolate+-+detalle"
   ]
 }

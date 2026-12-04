@@ -11,10 +11,21 @@ import {
 } from "@/components/ui/card";
 import { defaultLocale, type SiteLayoutTexts } from "@/config/site";
 import {
+  CATEGORY_COUNT_TRANSITION,
+  CATEGORY_DESCRIPTION_TRANSITION,
+  CATEGORY_IMAGE_TRANSITION,
+  CATEGORY_NAME_TRANSITION,
+  introTransition,
+  PAGE_INTRO_TRANSITION,
+  PAGE_TITLE_TRANSITION,
+  textTransition,
+} from "@/config/transitions";
+import {
   getCategoryCoverImage,
   sortCategoriesByName,
   type CatalogCategory,
 } from "@/lib/category";
+import { transitionName } from "@/lib/transition";
 import { getRelativeLocaleUrl } from "astro:i18n";
 
 /**
@@ -66,10 +77,20 @@ const breadcrumbItems = [
 
     <header class="mt-8 flex flex-col gap-3">
       <Badge variant="secondary">{texts.eyebrow}</Badge>
-      <h1 class="font-heading text-3xl font-semibold tracking-tight sm:text-4xl">
+      <h1
+        class="font-heading text-3xl font-semibold tracking-tight sm:text-4xl"
+        transition:name={PAGE_TITLE_TRANSITION}
+        transition:animate={textTransition}
+      >
         {texts.heading}
       </h1>
-      <p class="max-w-2xl text-muted-foreground">{texts.intro}</p>
+      <p
+        class="max-w-2xl text-muted-foreground"
+        transition:name={PAGE_INTRO_TRANSITION}
+        transition:animate={introTransition}
+      >
+        {texts.intro}
+      </p>
     </header>
     <Separator className="mt-8" />
 
@@ -92,6 +113,7 @@ const breadcrumbItems = [
                   `/categories/${category.path}`,
                 )}
                 class="block h-full rounded-xl transition-shadow hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                data-testid="category-link"
               >
                 <Card className="h-full" data-testid="category-card">
                   {cover ? (
@@ -100,11 +122,21 @@ const breadcrumbItems = [
                       alt=""
                       loading="lazy"
                       class="aspect-3/2 w-full object-cover"
+                      data-testid="category-image"
+                      transition:name={transitionName(
+                        CATEGORY_IMAGE_TRANSITION,
+                        category.id,
+                      )}
                     />
                   ) : (
                     <div
                       class="flex aspect-3/2 w-full items-center justify-center bg-linear-to-br from-muted to-secondary"
                       aria-hidden="true"
+                      data-testid="category-image"
+                      transition:name={transitionName(
+                        CATEGORY_IMAGE_TRANSITION,
+                        category.id,
+                      )}
                     >
                       <span class="font-heading text-5xl font-semibold text-muted-foreground">
                         {category.name.charAt(0)}
@@ -112,15 +144,49 @@ const breadcrumbItems = [
                     </div>
                   )}
                   <CardHeader>
-                    <CardTitle>{category.name}</CardTitle>
+                    <CardTitle>
+                      <span
+                        class="block"
+                        data-testid="category-name"
+                        transition:name={transitionName(
+                          CATEGORY_NAME_TRANSITION,
+                          category.id,
+                        )}
+                        transition:animate={textTransition}
+                      >
+                        {category.name}
+                      </span>
+                    </CardTitle>
                     {category.description && (
-                      <CardDescription>{category.description}</CardDescription>
+                      <CardDescription>
+                        <span
+                          class="block"
+                          data-testid="category-description"
+                          transition:name={transitionName(
+                            CATEGORY_DESCRIPTION_TRANSITION,
+                            category.id,
+                          )}
+                          transition:animate={textTransition}
+                        >
+                          {category.description}
+                        </span>
+                      </CardDescription>
                     )}
                   </CardHeader>
                   <CardContent className="mt-auto">
-                    <Badge variant="secondary">
-                      {`${category.products.length} ${countLabel}`}
-                    </Badge>
+                    <span
+                      class="inline-flex"
+                      data-testid="category-count"
+                      transition:name={transitionName(
+                        CATEGORY_COUNT_TRANSITION,
+                        category.id,
+                      )}
+                      transition:animate={textTransition}
+                    >
+                      <Badge variant="secondary">
+                        {`${category.products.length} ${countLabel}`}
+                      </Badge>
+                    </span>
                   </CardContent>
                 </Card>
               </a>

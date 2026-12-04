@@ -46,6 +46,10 @@ export type ReferencedCategoryDocument = Omit<
   products: Array<{ collection: "products"; id: string }>;
 };
 
+type Cacheable = {
+  cacheKey: string;
+};
+
 /**
  * Returns the category entries a product references.
  * @param product Product entry read from the collection.
@@ -91,7 +95,7 @@ async function loadCategoryPaths(): Promise<Map<string, string>> {
   );
   return new Map([...paths].map(([id, segments]) => [id, segments.join("/")]));
 }
-
+type CacheableCatalogProduct = CatalogProduct & Cacheable;
 /**
  * Reads every product and resolves the categories it references.
  *
@@ -100,13 +104,13 @@ async function loadCategoryPaths(): Promise<Map<string, string>> {
  * `entries` and handles `error`, and leaves the catalog builder untouched.
  * @returns Products ready to render, with their category names.
  */
-export async function loadProducts(): Promise<CatalogProduct[]> {
-  const entries = await getCollection("products");
+export async function loadProducts(): Promise<CacheableCatalogProduct[]> {
+  const products = await getCollection("products");
   const pathsById = await loadCategoryPaths();
 
   return Promise.all(
-    entries.map(async (entry) => {
-      const referenced = await getProductCategories(entry);
+    products.map(async (product) => {
+      const referenced = await getProductCategories(product);
       const categoryNames = referenced.map((category) => category.data.name);
       const linkedCategories = referenced.map((category) => ({
         id: category.id,
@@ -115,16 +119,18 @@ export async function loadProducts(): Promise<CatalogProduct[]> {
       }));
 
       return {
-        ...toCatalogProduct(entry.id, {
-          ...entry.data,
+        ...toCatalogProduct(product.id, {
+          ...product.data,
           categories: categoryNames,
         }),
         categoryNames,
         linkedCategories,
+        cacheKey: String(product.digest),
       };
     }),
   );
 }
+type CacheableCatalogCategory = CatalogCategory & Cacheable;
 
 /**
  * Reads every category and resolves the products it references.
@@ -134,13 +140,13 @@ export async function loadProducts(): Promise<CatalogProduct[]> {
  * `entries` and handles `error`, and leaves the catalog builder untouched.
  * @returns Categories ready to render, with their referenced products.
  */
-export async function loadCategories(): Promise<CatalogCategory[]> {
-  const entries = await getCollection("categories");
+export async function loadCategories(): Promise<CacheableCatalogCategory[]> {
+  const categories = await getCollection("categories");
   const pathsById = await loadCategoryPaths();
 
   return Promise.all(
-    entries.map(async (entry) => {
-      const referenced = await getCategoryProducts(entry);
+    categories.map(async (category) => {
+      const referenced = await getCategoryProducts(category);
       const products = await Promise.all(
         referenced.map(async (product) => {
           const categoryNames = (await getProductCategories(product)).map(
@@ -158,14 +164,15 @@ export async function loadCategories(): Promise<CatalogCategory[]> {
       );
 
       return {
-        id: entry.id,
-        name: entry.data.name,
-        path: pathsById.get(entry.id) ?? entry.id,
-        ...(entry.data.description
-          ? { description: entry.data.description }
+        id: category.id,
+        name: category.data.name,
+        path: pathsById.get(category.id) ?? category.id,
+        ...(category.data.description
+          ? { description: category.data.description }
           : {}),
-        ...(entry.data.parentId ? { parentId: entry.data.parentId } : {}),
+        ...(category.data.parentId ? { parentId: category.data.parentId } : {}),
         products,
+        cacheKey: String(category.digest),
       };
     }),
   );
@@ -184,6 +191,7 @@ export async function getProductStaticPaths(): Promise<GetStaticPathsResult> {
       product,
       categories: product.linkedCategories ?? [],
     },
+    cacheKey: product.cacheKey,
   }));
 }
 
@@ -214,13 +222,15 @@ export async function getCategoryStaticPaths(): Promise<GetStaticPathsResult> {
   return categories.map((category) => ({
     params: { id: category.path },
     props: { category },
+    cacheKey: category.cacheKey,
   }));
 }
 
 /** Content page ready to render, with the collection entry id as its route id. */
-export type SitePage = Pick<PageDocument, "title" | "summary" | "body"> & {
+export type SitePage = Pick<PageDocument, "title" | "summary" | "body"> & Cacheable & {
   id: string;
 };
+type CacheableSitePage = SitePage & Cacheable;
 
 /**
  * Reads every content page exported by the generator.
@@ -230,7 +240,7 @@ export type SitePage = Pick<PageDocument, "title" | "summary" | "body"> & {
  * `error`, and leaves the page component untouched.
  * @returns Content pages with their route ids.
  */
-export async function loadPages(): Promise<SitePage[]> {
+export async function loadPages(): Promise<CacheableSitePage[]> {
   const entries = await getCollection("pages");
 
   return entries.map((entry) => ({
@@ -238,6 +248,7 @@ export async function loadPages(): Promise<SitePage[]> {
     title: entry.data.title,
     ...(entry.data.summary ? { summary: entry.data.summary } : {}),
     body: entry.data.body,
+    cacheKey: String(entry.digest),
   }));
 }
 
@@ -251,6 +262,7 @@ export async function getPageStaticPaths(): Promise<GetStaticPathsResult> {
   return pages.map((page) => ({
     params: { id: page.id },
     props: { page },
+    cacheKey: page.cacheKey,
   }));
 }
 

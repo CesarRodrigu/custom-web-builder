@@ -6,25 +6,20 @@ import type { CatalogProduct } from "@/lib/catalog";
 import { getProductsPageStaticPaths } from "@/lib/content";
 import type { GetStaticPathsOptions, GetStaticPathsResult, Page } from "astro";
 
+import { siteLayoutTextsEs, productTextsEs } from "@/config/translations";
+
 const texts: ProductsTexts = {
+  ...siteLayoutTextsEs,
+  ...productTextsEs,
   pageTitle: "Productos",
-  navHome: "Inicio",
-  navProducts: "Productos",
-  navCategories: "Categorías",
-  navSubcategories: "Mostrar subcategorías",
   eyebrow: "Catálogo completo",
   heading: "Nuestros productos",
   intro: "Todos los productos disponibles, organizados por categoría.",
   empty: "Todavía no hay productos en el catálogo.",
-  statusRecommended: "Recomendado",
-  statusNotForSale: "No en venta",
-  stockLabel: "Stock",
   paginationLabel: "Paginación",
   paginationPrevious: "Anterior",
   paginationNext: "Siguiente",
   paginationPage: "Página",
-  footerContact: "Contacto",
-  footerRights: "Todos los derechos reservados.",
 };
 
 export const getStaticPaths = async ({

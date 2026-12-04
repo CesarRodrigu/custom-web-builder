@@ -8,9 +8,9 @@
   "longDescription": "Elaborada con manzanas de temporada sobre una base de masa quebrada.",
   "stock": 12,
   "status": "recommended",
-  "mainImage": "https://placehold.co/600x400/png?text=Tarta+de+manzana",
+  "mainImage": "https://placehold.co/720x720/ecfccb/365314/png?text=Tarta+de+manzana",
   "images": [
-    "https://placehold.co/600x400/png?text=Tarta+de+manzana",
-    "https://placehold.co/1200x800/jpg?text=Tarta+de+manzana+-+detalle"
+    "https://placehold.co/720x720/ecfccb/365314/png?text=Tarta+de+manzana",
+    "https://placehold.co/1440x1440/78350f/fffbeb/png?text=Tarta+de+manzana+-+detalle"
   ]
 }

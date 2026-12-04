@@ -8,6 +8,8 @@
   "longDescription": "Hojaldre de mantequilla relleno de queso curado de oveja.",
   "stock": 0,
   "status": "not-for-sale",
-  "mainImage": "https://placehold.co/800x600/webp?text=Hojaldre+de+queso",
-  "images": ["https://placehold.co/800x600/webp?text=Hojaldre+de+queso"]
+  "mainImage": "https://placehold.co/600x600/164e63/ecfeff/webp?text=Hojaldre+de+queso",
+  "images": [
+    "https://placehold.co/600x600/164e63/ecfeff/webp?text=Hojaldre+de+queso"
+  ]
 }

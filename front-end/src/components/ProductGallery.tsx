@@ -17,6 +17,8 @@ interface ProductGalleryProps {
   name: string;
   /** Image URLs of the product, in gallery order. */
   images: string[];
+  /** Transition name shared with the product card, so the main image morphs. */
+  transitionImageName?: string;
 }
 
 /**
@@ -26,7 +28,7 @@ interface ProductGalleryProps {
  * @returns The gallery markup, or a placeholder when the product has no artwork.
  */
 export function ProductGallery(props: Readonly<ProductGalleryProps>) {
-  const { name, images } = props;
+  const { name, images, transitionImageName } = props;
   const [api, setApi] = useState<CarouselApi>();
   const [current, setCurrent] = useState(0);
   const hasMultipleImages = images.length > 1;
@@ -77,6 +79,11 @@ export function ProductGallery(props: Readonly<ProductGalleryProps>) {
                   src={image}
                   alt={`${name} (${index + 1}/${images.length})`}
                   loading={index === 0 ? "eager" : "lazy"}
+                  style={
+                    index === 0 && transitionImageName
+                      ? { viewTransitionName: transitionImageName }
+                      : undefined
+                  }
                   className="h-full w-full object-cover"
                 />
               </AspectRatio>

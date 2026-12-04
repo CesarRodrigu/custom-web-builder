@@ -7,6 +7,8 @@
   "shortDescription": "Infusión de menta fresca.",
   "longDescription": "Hojas de menta fresca en agua caliente, servida con miel aparte.",
   "stock": 25,
-  "mainImage": "https://placehold.co/800x600/webp?text=Infusi%C3%B3n+de+menta",
-  "images": ["https://placehold.co/800x600/webp?text=Infusi%C3%B3n+de+menta"]
+  "mainImage": "https://placehold.co/1280x960/2563eb/ffffff/webp?text=Infusi%C3%B3n+de+menta",
+  "images": [
+    "https://placehold.co/1280x960/2563eb/ffffff/webp?text=Infusi%C3%B3n+de+menta"
+  ]
 }

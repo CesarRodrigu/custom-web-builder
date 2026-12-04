@@ -5,15 +5,12 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
 import type { SitePage } from "@/lib/content";
 import { getPageStaticPaths } from "@/lib/content";
 
+import { siteLayoutTextsEn } from "@/config/translations";
+
 const texts: PageTexts = {
-  navHome: "Home",
-  navProducts: "Products",
-  navCategories: "Categories",
-  navSubcategories: "Show subcategories",
+  ...siteLayoutTextsEn,
   eyebrow: "Page",
   backToHome: "Back to home",
-  footerContact: "Contact",
-  footerRights: "All rights reserved.",
 };
 
 export const getStaticPaths = getPageStaticPaths;

@@ -8,9 +8,9 @@
   "longDescription": "Queso crema, huevo y nata sobre una base de galleta con mantequilla.",
   "stock": 12,
   "status": "recommended",
-  "mainImage": "https://placehold.co/800x600/webp?text=Tarta+de+queso",
+  "mainImage": "https://placehold.co/640x480/ea580c/ffffff/webp?text=Tarta+de+queso",
   "images": [
-    "https://placehold.co/800x600/webp?text=Tarta+de+queso",
-    "https://placehold.co/1200x900/webp?text=Tarta+de+queso+-+detalle"
+    "https://placehold.co/640x480/ea580c/ffffff/webp?text=Tarta+de+queso",
+    "https://placehold.co/2000x1500/164e63/ecfeff/webp?text=Tarta+de+queso+-+detalle"
   ]
 }

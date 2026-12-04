@@ -1,6 +1,14 @@
 import { expect, test } from "@playwright/test";
 
-import { escapeRegExp, site } from "@tests/e2e/content";
+import {
+  categoryChildren,
+  categoryPath,
+  escapeRegExp,
+  pagePath,
+  pages as contentPages,
+  rootCategories,
+  site,
+} from "@tests/e2e/content";
 
 const pages = [
   {
@@ -155,5 +163,90 @@ test.describe("footer placement", () => {
     const footer = await page.getByRole("contentinfo").boundingBox();
     expect(footer).not.toBeNull();
     expect(footer!.y + footer!.height).toBeCloseTo(viewportHeight, 0);
+  });
+});
+
+test.describe("navigation at a narrow viewport", () => {
+  test.use({ viewport: { width: 320, height: 800 } });
+
+  test("keeps the header on one line without horizontal scrolling", async ({
+    page,
+  }) => {
+    await page.goto("/es/");
+
+    const header = page.getByRole("banner");
+    const box = await header.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.height).toBeLessThanOrEqual(65);
+    await expect(header.getByRole("button", { name: "Menú" })).toBeVisible();
+
+    const overflow = await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+
+  test("opens the menu with the keyboard and closes it with Escape", async ({
+    page,
+  }) => {
+    await page.goto("/es/");
+
+    const header = page.getByRole("banner");
+    const button = header.getByRole("button", { name: "Menú" });
+    const panel = page.locator("#site-menu");
+
+    await page.waitForFunction(() =>
+      Boolean(
+        document.querySelector(
+          "astro-island[component-url*='SiteNav']:not([ssr])",
+        ),
+      ),
+    );
+    await button.focus();
+    await page.keyboard.press("Enter");
+    await expect(panel).toBeVisible();
+    await expect(button).toHaveAttribute("aria-expanded", "true");
+
+    const navigation = header.getByRole("navigation");
+    const home = navigation.getByRole("link", {
+      name: "Inicio",
+      exact: true,
+    });
+    await expect(home).toBeVisible();
+    await expect(home).toHaveAttribute("aria-current", "page");
+
+    const firstPage = contentPages[0];
+    if (firstPage) {
+      await expect(
+        navigation.getByRole("link", { name: firstPage.title, exact: true }),
+      ).toHaveAttribute("href", pagePath(firstPage, "es"));
+    }
+
+    const parent = rootCategories().find(
+      (category) => categoryChildren(category).length > 0,
+    );
+    const child = parent ? categoryChildren(parent)[0] : undefined;
+    if (parent && child) {
+      const toggle = navigation.getByRole("button", {
+        name: new RegExp(escapeRegExp(parent.name)),
+      });
+      await toggle.click();
+      await expect(toggle).toHaveAttribute("aria-expanded", "true");
+      await expect(
+        navigation.getByRole("link", { name: child.name, exact: true }),
+      ).toHaveAttribute("href", categoryPath(child, "es"));
+    }
+
+    const panelBox = await panel.boundingBox();
+    expect(panelBox).not.toBeNull();
+    expect(panelBox!.x).toBeGreaterThanOrEqual(0);
+    expect(panelBox!.x + panelBox!.width).toBeLessThanOrEqual(320);
+
+    await page.keyboard.press("Escape");
+    await expect(panel).toBeHidden();
+    await expect(button).toHaveAttribute("aria-expanded", "false");
+    await expect(button).toBeFocused();
   });
 });

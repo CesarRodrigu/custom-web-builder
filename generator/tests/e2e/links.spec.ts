@@ -2,7 +2,9 @@ import { expect, test } from "@playwright/test";
 import { LinkChecker, LinkState } from "linkinator";
 
 test.describe("builder links", () => {
-  test("resolves internal links, fragments and CSS references", async ({ baseURL }) => {
+  test("resolves internal links, fragments and CSS references", async ({
+    baseURL,
+  }) => {
     const checker = new LinkChecker();
     const result = await checker.check({
       path: baseURL as string,

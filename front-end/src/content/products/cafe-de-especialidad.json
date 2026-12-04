@@ -5,6 +5,8 @@
   "price": 2.2,
   "categories": ["Bebidas", "Café"],
   "shortDescription": "Café molido de tueste medio.",
-  "mainImage": "https://placehold.co/640x360/jpeg?text=Caf%C3%A9+de+especialidad",
-  "images": ["https://placehold.co/640x360/jpeg?text=Caf%C3%A9+de+especialidad"]
+  "mainImage": "https://placehold.co/960x540/fce7f3/9d174d/jpeg?text=Caf%C3%A9+de+especialidad",
+  "images": [
+    "https://placehold.co/960x540/fce7f3/9d174d/jpeg?text=Caf%C3%A9+de+especialidad"
+  ]
 }

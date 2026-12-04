@@ -17,6 +17,8 @@ interface Props {
   categoriesLabel: string;
   /** Accessible name of the nested category triggers. */
   subcategoriesLabel: string;
+  /** Accessible name of the button that opens the collapsed menu. */
+  menuLabel: string;
 }
 
 const {
@@ -25,6 +27,7 @@ const {
   productsLabel,
   categoriesLabel,
   subcategoriesLabel,
+  menuLabel,
 } = Astro.props;
 const locale = Astro.currentLocale ?? defaultLocale;
 const pages = await loadPageLinks();
@@ -57,10 +60,13 @@ const categoriesHref = getRelativeLocaleUrl(locale, "/categories");
 ---
 
 <header class="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur">
-  <div class="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+  <div
+    data-site-header-row
+    class="mx-auto flex min-h-16 w-full max-w-6xl items-center justify-between gap-4 px-4 py-2 sm:px-6 lg:px-8 shrink-0"
+  >
     <a
       href={homeHref}
-      class="font-heading text-lg font-semibold tracking-tight"
+      class="shrink-0 font-heading text-lg font-semibold tracking-tight whitespace-nowrap"
     >
       {siteName}
     </a>
@@ -70,6 +76,7 @@ const categoriesHref = getRelativeLocaleUrl(locale, "/categories");
       productsLabel={productsLabel}
       categoriesLabel={categoriesLabel}
       subcategoriesLabel={subcategoriesLabel}
+      menuLabel={menuLabel}
       homeHref={homeHref}
       productsHref={productsHref}
       categoriesHref={categoriesHref}

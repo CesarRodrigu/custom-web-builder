@@ -2,11 +2,15 @@ import { expect, test } from "@playwright/test";
 import { LinkChecker, LinkState } from "linkinator";
 
 test.describe("generated site links", () => {
-  test("resolves internal links, fragments and CSS references", async ({ baseURL }) => {
+  test("resolves internal links, fragments and CSS references", async ({
+    baseURL,
+  }) => {
     const checker = new LinkChecker();
     const result = await checker.check({
       path: baseURL as string,
       recurse: true,
+      // The preview server drops connections above a few dozen parallel requests.
+      concurrency: 10,
       checkFragments: true,
       checkCss: true,
       sitemap: true,
@@ -14,7 +18,6 @@ test.describe("generated site links", () => {
       urlRewriteExpressions: [
         { pattern: /http:\/\/localhost:4321/, replacement: baseURL as string },
       ],
-      
     });
 
     const broken = result.links

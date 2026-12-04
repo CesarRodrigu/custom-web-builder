@@ -7,6 +7,8 @@
   "shortDescription": "Pan de trigo con semillas de girasol y calabaza.",
   "longDescription": "Miga tierna y corteza cubierta de semillas tostadas.",
   "stock": 10,
-  "mainImage": "https://placehold.co/800x600/webp?text=Pan+de+semillas",
-  "images": ["https://placehold.co/800x600/webp?text=Pan+de+semillas"]
+  "mainImage": "https://placehold.co/1000x1000/7c3aed/ffffff/webp?text=Pan+de+semillas",
+  "images": [
+    "https://placehold.co/1000x1000/7c3aed/ffffff/webp?text=Pan+de+semillas"
+  ]
 }

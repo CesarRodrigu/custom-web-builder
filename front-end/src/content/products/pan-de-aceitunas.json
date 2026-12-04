@@ -7,9 +7,9 @@
   "shortDescription": "Pan de aceitunas verdes y negras.",
   "longDescription": "Masa de aceite de oliva con aceitunas troceadas, pensado para aperitivos.",
   "stock": 6,
-  "mainImage": "https://placehold.co/800x600/webp?text=Pan+de+aceitunas",
+  "mainImage": "https://placehold.co/600x400/059669/ffffff/webp?text=Pan+de+aceitunas",
   "images": [
-    "https://placehold.co/800x600/webp?text=Pan+de+aceitunas",
-    "https://placehold.co/1200x900/webp?text=Pan+de+aceitunas+-+detalle"
+    "https://placehold.co/600x400/059669/ffffff/webp?text=Pan+de+aceitunas",
+    "https://placehold.co/1200x900/ecfccb/365314/webp?text=Pan+de+aceitunas+-+detalle"
   ]
 }

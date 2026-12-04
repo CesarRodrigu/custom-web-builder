@@ -7,11 +7,21 @@ import { ProductGallery } from "@/components/ProductGallery";
 import type { ProductTexts } from "@/config/catalog";
 import { defaultLocale, type SiteLayoutTexts } from "@/config/site";
 import {
+  PRODUCT_CATEGORY_TRANSITION,
+  PRODUCT_DESCRIPTION_TRANSITION,
+  PRODUCT_IMAGE_TRANSITION,
+  PRODUCT_NAME_TRANSITION,
+  PRODUCT_PRICE_TRANSITION,
+  PRODUCT_STOCK_TRANSITION,
+  textTransition,
+} from "@/config/transitions";
+import {
   formatPrice,
   getProductImages,
   type CatalogProduct,
   type ProductCategoryLink,
 } from "@/lib/catalog";
+import { transitionName } from "@/lib/transition";
 import { getRelativeLocaleUrl } from "astro:i18n";
 
 /**
@@ -42,6 +52,10 @@ const locale = Astro.currentLocale ?? defaultLocale;
 const homeHref = getRelativeLocaleUrl(locale, "/");
 const productsHref = getRelativeLocaleUrl(locale, "/products");
 const images = getProductImages(product);
+const galleryTransitionName = transitionName(
+  PRODUCT_IMAGE_TRANSITION,
+  product.id,
+);
 const breadcrumbItems = [
   { label: texts.navHome, href: homeHref },
   { label: texts.navProducts, href: productsHref },
@@ -54,7 +68,12 @@ const breadcrumbItems = [
     <BreadcrumbTrail items={breadcrumbItems} />
 
     <div class="mt-8 grid gap-10 lg:grid-cols-2 lg:items-start">
-      <ProductGallery client:load name={product.name} images={images} />
+      <ProductGallery
+        client:load
+        name={product.name}
+        images={images}
+        transitionImageName={galleryTransitionName}
+      />
 
       <div class="flex flex-col items-start gap-5">
         {categories.length > 0 && (
@@ -64,26 +83,52 @@ const breadcrumbItems = [
             </span>
             <div class="flex flex-wrap gap-1.5">
               {categories.map((category) => (
-                <BadgeLink
-                  href={getRelativeLocaleUrl(
-                    locale,
-                    `/categories/${category.path}`,
+                <span
+                  class="inline-flex"
+                  data-testid="product-category"
+                  transition:name={transitionName(
+                    PRODUCT_CATEGORY_TRANSITION,
+                    `${product.id}-${category.name}`,
                   )}
-                  label={category.name}
-                />
+                  transition:animate={textTransition}
+                >
+                  <BadgeLink
+                    href={getRelativeLocaleUrl(
+                      locale,
+                      `/categories/${category.path}`,
+                    )}
+                    label={category.name}
+                  />
+                </span>
               ))}
             </div>
           </div>
         )}
 
-        <h1 class="font-heading text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+        <h1
+          class="font-heading text-3xl font-semibold tracking-tight text-balance sm:text-4xl"
+          transition:name={transitionName(PRODUCT_NAME_TRANSITION, product.id)}
+          transition:animate={textTransition}
+        >
           {product.name}
         </h1>
 
-        <ProductStatusBadge status={product.status} texts={texts} />
+        <ProductStatusBadge
+          status={product.status}
+          texts={texts}
+          productId={product.id}
+        />
 
         {product.shortDescription && (
-          <p class="max-w-xl text-lg text-pretty text-muted-foreground">
+          <p
+            class="max-w-xl text-lg text-pretty text-muted-foreground"
+            data-testid="product-description"
+            transition:name={transitionName(
+              PRODUCT_DESCRIPTION_TRANSITION,
+              product.id,
+            )}
+            transition:animate={textTransition}
+          >
             {product.shortDescription}
           </p>
         )}
@@ -94,12 +139,25 @@ const breadcrumbItems = [
           </p>
         )}
 
-        <p class="font-heading text-3xl font-semibold">
+        <p
+          class="font-heading text-3xl font-semibold"
+          data-testid="product-price"
+          transition:name={transitionName(PRODUCT_PRICE_TRANSITION, product.id)}
+          transition:animate={textTransition}
+        >
           {formatPrice(product.price, locale)}
         </p>
 
         {product.stock !== undefined && (
-          <p class="text-sm text-muted-foreground">
+          <p
+            class="text-sm text-muted-foreground"
+            data-testid="product-stock"
+            transition:name={transitionName(
+              PRODUCT_STOCK_TRANSITION,
+              product.id,
+            )}
+            transition:animate={textTransition}
+          >
             {texts.stockLabel}:{" "}
             <span class="font-medium text-foreground">{product.stock}</span>
           </p>

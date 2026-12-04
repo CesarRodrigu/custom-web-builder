@@ -7,6 +7,8 @@
   "shortDescription": "Baguette de corteza fina y miga alveolada.",
   "longDescription": "Se hornea dos veces al día para que llegue tibia a la mesa.",
   "stock": 30,
-  "mainImage": "https://placehold.co/800x600/webp?text=Baguette+de+campo",
-  "images": ["https://placehold.co/800x600/webp?text=Baguette+de+campo"]
+  "mainImage": "https://placehold.co/800x600/fef3c7/92400e/webp?text=Baguette+de+campo",
+  "images": [
+    "https://placehold.co/800x600/fef3c7/92400e/webp?text=Baguette+de+campo"
+  ]
 }

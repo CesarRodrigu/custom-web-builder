@@ -11,11 +11,21 @@ import {
 } from "@/components/ui/card";
 import type { ProductTexts } from "@/config/catalog";
 import {
+  PRODUCT_CATEGORY_TRANSITION,
+  PRODUCT_DESCRIPTION_TRANSITION,
+  PRODUCT_IMAGE_TRANSITION,
+  PRODUCT_NAME_TRANSITION,
+  PRODUCT_PRICE_TRANSITION,
+  PRODUCT_STOCK_TRANSITION,
+  textTransition,
+} from "@/config/transitions";
+import {
   formatPrice,
   getProductImages,
   toCategoryLabel,
   type CatalogProduct,
 } from "@/lib/catalog";
+import { transitionName } from "@/lib/transition";
 import { getRelativeLocaleUrl } from "astro:i18n";
 
 interface Props {
@@ -47,6 +57,7 @@ const detailHref = getRelativeLocaleUrl(locale, `/products/${product.id}`);
         src={image}
         alt={product.name}
         loading="lazy"
+        transition:name={transitionName(PRODUCT_IMAGE_TRANSITION, product.id)}
         class="aspect-3/2 w-full object-cover"
       />
     ) : (
@@ -61,26 +72,74 @@ const detailHref = getRelativeLocaleUrl(locale, `/products/${product.id}`);
     )}
     <CardHeader>
       <div class="flex flex-wrap items-start justify-between gap-2">
-        <CardTitle>{product.name}</CardTitle>
-        <ProductStatusBadge status={product.status} texts={texts} />
+        <CardTitle>
+          <span
+            class="inline-block"
+            data-testid="product-name"
+            transition:name={transitionName(
+              PRODUCT_NAME_TRANSITION,
+              product.id,
+            )}
+            transition:animate={textTransition}
+          >
+            {product.name}
+          </span>
+        </CardTitle>
+        <ProductStatusBadge
+          status={product.status}
+          texts={texts}
+          productId={product.id}
+        />
       </div>
       {product.shortDescription && (
-        <CardDescription>{product.shortDescription}</CardDescription>
+        <CardDescription>
+          <span
+            class="block"
+            data-testid="product-description"
+            transition:name={transitionName(
+              PRODUCT_DESCRIPTION_TRANSITION,
+              product.id,
+            )}
+            transition:animate={textTransition}
+          >
+            {product.shortDescription}
+          </span>
+        </CardDescription>
       )}
     </CardHeader>
     {categories.length > 0 && (
       <CardContent className="flex flex-wrap gap-1.5">
         {categories.map((category) => (
-          <Badge variant="secondary">{category}</Badge>
+          <span
+            class="inline-flex"
+            data-testid="product-category"
+            transition:name={transitionName(
+              PRODUCT_CATEGORY_TRANSITION,
+              `${product.id}-${category}`,
+            )}
+            transition:animate={textTransition}
+          >
+            <Badge variant="secondary">{category}</Badge>
+          </span>
         ))}
       </CardContent>
     )}
     <CardFooter className="mt-auto justify-between gap-3">
-      <span class="font-heading text-lg font-semibold">
+      <span
+        class="font-heading text-lg font-semibold"
+        data-testid="product-price"
+        transition:name={transitionName(PRODUCT_PRICE_TRANSITION, product.id)}
+        transition:animate={textTransition}
+      >
         {formatPrice(product.price, locale)}
       </span>
       {product.stock !== undefined && (
-        <span class="text-xs text-muted-foreground">
+        <span
+          class="text-xs text-muted-foreground"
+          data-testid="product-stock"
+          transition:name={transitionName(PRODUCT_STOCK_TRANSITION, product.id)}
+          transition:animate={textTransition}
+        >
           {texts.stockLabel}: {product.stock}
         </span>
       )}

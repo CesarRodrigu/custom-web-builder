@@ -6,6 +6,12 @@ import { buttonVariants } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import type { ProductTexts } from "@/config/catalog";
 import { defaultLocale, type SiteLayoutTexts } from "@/config/site";
+import {
+  introTransition,
+  PAGE_INTRO_TRANSITION,
+  PAGE_TITLE_TRANSITION,
+  textTransition,
+} from "@/config/transitions";
 import type { CatalogProduct } from "@/lib/catalog";
 import { getRelativeLocaleUrl } from "astro:i18n";
 import type { Page } from "astro";
@@ -80,10 +86,20 @@ const breadcrumbItems = [
 
     <header class="mt-8 flex flex-col gap-3">
       <Badge variant="secondary">{texts.eyebrow}</Badge>
-      <h1 class="font-heading text-3xl font-semibold tracking-tight sm:text-4xl">
+      <h1
+        class="font-heading text-3xl font-semibold tracking-tight sm:text-4xl"
+        transition:name={PAGE_TITLE_TRANSITION}
+        transition:animate={textTransition}
+      >
         {texts.heading}
       </h1>
-      <p class="max-w-2xl text-muted-foreground">{texts.intro}</p>
+      <p
+        class="max-w-2xl text-muted-foreground"
+        transition:name={PAGE_INTRO_TRANSITION}
+        transition:animate={introTransition}
+      >
+        {texts.intro}
+      </p>
     </header>
     <Separator className="mt-8" />
 

@@ -7,6 +7,8 @@
   "shortDescription": "Tarta Sacher con mermelada de albaricoque.",
   "longDescription": "Receta clásica vienesa con chocolate negro y mermelada de albaricoque.",
   "stock": 4,
-  "mainImage": "https://placehold.co/800x600/webp?text=Tarta+Sacher",
-  "images": ["https://placehold.co/800x600/webp?text=Tarta+Sacher"]
+  "mainImage": "https://placehold.co/1600x900/dbeafe/1e3a8a/webp?text=Tarta+Sacher",
+  "images": [
+    "https://placehold.co/1600x900/dbeafe/1e3a8a/webp?text=Tarta+Sacher"
+  ]
 }
