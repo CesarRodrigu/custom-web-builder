@@ -9,7 +9,6 @@ import { loadEnv } from "vite";
 import { defaultLocale, hreflangCodes, locales } from "@/config/site";
 import type { AstroIntegration } from "astro";
 
-
 import tailwindcss from "@tailwindcss/vite";
 
 const isDevelopment = process.argv.includes("dev");

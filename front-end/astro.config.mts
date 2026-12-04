@@ -25,7 +25,6 @@ const env = loadEnv(
 const site =
   isDevelopment || !env.SITE_URL ? "http://localhost:4321" : env.SITE_URL;
 
-
 const sitemapAlias: AstroIntegration = {
   name: "sitemap-alias",
   hooks: {
@@ -41,6 +40,9 @@ const sitemapAlias: AstroIntegration = {
 };
 
 export default defineConfig({
+  experimental: {
+    incrementalBuild: true,
+  },
   site,
   i18n: {
     locales,
