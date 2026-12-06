@@ -1,0 +1,7 @@
+{
+  "$schema": "../schemas/page.schema.json",
+  "id": "preguntas-frecuentes",
+  "title": "Preguntas frecuentes",
+  "summary": "Dudas habituales sobre pedidos, horarios y conservación.",
+  "body": "El pan se conserva mejor en una bolsa de tela y a temperatura ambiente. Si no lo vas a consumir en dos días, córtalo en rebanadas y congélalo: recupera la textura con unos minutos de horno.\n\nLas tartas se guardan en frío y se recomienda sacarlas veinte minutos antes de servir. Las que llevan crema o merengue no deben estar más de dos días fuera de la nevera.\n\nNo trabajamos con reservas de producto para el mismo día. Si necesitas una cantidad concreta, haz el pedido con antelación y te confirmamos la disponibilidad."
+}

@@ -1,0 +1,7 @@
+{
+  "$schema": "../schemas/page.schema.json",
+  "id": "alergenos",
+  "title": "Alérgenos e ingredientes",
+  "summary": "Qué contiene cada producto y cómo consultarnos.",
+  "body": "Nuestros panes llevan harina de trigo, centeno o espelta, agua, sal y masa madre. La bollería incluye mantequilla, huevo y leche, y las tartas pueden contener frutos secos según la receta.\n\nEn el obrador se manipulan trigo, huevo, leche, frutos secos y sésamo, así que no podemos garantizar la ausencia de trazas. Si tienes una alergia diagnosticada, consúltanos antes de comprar.\n\nLa lista completa de ingredientes y alérgenos de cada producto está disponible en el mostrador y la actualizamos cada vez que cambia una receta."
+}

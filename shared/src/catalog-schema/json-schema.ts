@@ -8,6 +8,7 @@
 import { z } from "astro/zod";
 
 import { categorySchema } from "./category";
+import { pageSchema } from "./page";
 import { productSchema } from "./product";
 import { siteMetaSchema } from "./site";
 
@@ -56,4 +57,12 @@ export function categoryJsonSchema(): DocumentJsonSchema {
   return withSchemaReference(
     z.toJSONSchema(categorySchema) as DocumentJsonSchema,
   );
+}
+
+/**
+ * JSON Schema of the exported content page document.
+ * @returns The schema produced by Zod, with the document reference.
+ */
+export function pageJsonSchema(): DocumentJsonSchema {
+  return withSchemaReference(z.toJSONSchema(pageSchema) as DocumentJsonSchema);
 }

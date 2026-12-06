@@ -38,6 +38,10 @@ export interface SiteLayoutTexts {
   navProducts: string;
   /** Label of the categories navigation link. */
   navCategories: string;
+  /** Accessible name of the control that opens the categories dropdown. */
+  navSubcategories: string;
+  /** Accessible name of the button that opens the navigation on narrow viewports. */
+  navMenu: string;
   /** Label shown before the contact email in the footer. */
   footerContact: string;
   /** Copyright notice shown in the footer. */

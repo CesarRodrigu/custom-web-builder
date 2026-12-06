@@ -1,3 +1,4 @@
+import { contentPath } from "@/config/content";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("astro:content", async () => {
@@ -30,19 +31,23 @@ interface TestCollection {
 }
 
 const testCollections = collections as unknown as Record<
-  "products" | "categories",
+  "products" | "categories" | "pages",
   TestCollection
 >;
 
 describe("content collections", () => {
-  it("registers the products and categories collections", () => {
-    expect(Object.keys(collections)).toEqual(["products", "categories"]);
+  it("registers the products, categories and pages collections", () => {
+    expect(Object.keys(collections)).toEqual([
+      "products",
+      "categories",
+      "pages",
+    ]);
   });
 
   it("loads product documents from the exported folder", () => {
     expect(testCollections.products.loader).toEqual({
       pattern: "**/*.{json,yaml,yml}",
-      base: "./src/content/products",
+      base: contentPath("products"),
     });
   });
 
@@ -68,7 +73,7 @@ describe("content collections", () => {
   it("loads category documents from the exported folder", () => {
     expect(testCollections.categories.loader).toMatchObject({
       pattern: "**/*.{json,yaml,yml}",
-      base: "./src/content/categories",
+      base: contentPath("categories"),
     });
     expect(testCollections.categories.loader.generateId).toBeTypeOf("function");
   });
@@ -92,6 +97,36 @@ describe("content collections", () => {
       id: "panes",
       name: "Panes",
       products: [{ collection: "products", id: "panes/baguette" }],
+    });
+  });
+
+  it("loads content page documents from the exported folder", () => {
+    expect(testCollections.pages.loader).toMatchObject({
+      pattern: "**/*.{json,yaml,yml}",
+      base: contentPath("pages"),
+    });
+    expect(testCollections.pages.loader.generateId).toBeTypeOf("function");
+  });
+
+  it("uses the id exported by the generator as the page entry id", () => {
+    const generateId = testCollections.pages.loader.generateId!;
+
+    expect(
+      generateId({ entry: "sobre-mi.json", data: { id: "sobre-mi" } }),
+    ).toBe("sobre-mi");
+  });
+
+  it("validates content pages with the shared document schema", () => {
+    expect(
+      testCollections.pages.schema.parse({
+        id: "sobre-mi",
+        title: "Sobre mí",
+        body: "Texto de la página.",
+      }),
+    ).toEqual({
+      id: "sobre-mi",
+      title: "Sobre mí",
+      body: "Texto de la página.",
     });
   });
 });

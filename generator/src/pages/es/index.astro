@@ -40,6 +40,10 @@ const texts: HomeTexts = {
     categoryDescriptionPlaceholder: "Productos horneados cada mañana",
     categoryDescriptionHint:
       "Texto breve que aparece bajo el nombre de la categoría.",
+    categoryParentLabel: "Categoría padre",
+    categoryParentNone: "Sin categoría padre",
+    categoryParentHint:
+      "Elige otra categoría para mostrarla como subcategoría en la navegación.",
     categoryProductsLabel: "Productos de esta categoría",
     categoryProductsHint:
       "Los productos se asignan desde el campo Categorías de cada ficha.",
@@ -81,16 +85,23 @@ const texts: HomeTexts = {
     productStatusRecommended: "Recomendado",
     productStatusNotForSale: "No a la venta",
     productStatusHint: "Destaca el producto o indícalo como no disponible.",
-    productImagesLabel: "Galería de imágenes",
-    productImagesPlaceholder: "https://…/imagen-1.jpg\n/images/imagen-2.jpg",
-    productImagesHint: "Una URL o ruta por línea, en el orden de la galería.",
+    productImagesLabel: "Imágenes del producto",
+    productImagesPlaceholder: "https://…/imagen-1.jpg o /images/imagen-2.jpg",
+    productImagesHint:
+      "Sube archivos o añade rutas. La primera imagen queda como principal y puedes cambiarla.",
     productPriceLabel: "Precio",
     productPricePlaceholder: "19,99",
     productPriceHint: "Importe del producto, por ejemplo 19,99.",
     productMainImageLabel: "Imagen principal",
-    productMainImagePlaceholder: "/images/producto.svg",
-    productMainImageHint:
-      "Imagen destacada del producto; debe ser una de las rutas de la galería.",
+    imageUploadLabel: "Subir imágenes",
+    imageReferenceLabel: "Añadir imagen desde una ruta o URL",
+    imageAddLabel: "Añadir",
+    imageSelectMainLabel: "Marcar como imagen principal",
+    imageMainBadge: "Principal",
+    imageRemoveLabel: "Quitar imagen",
+    imageTypeError:
+      "Selecciona un archivo de imagen PNG, JPEG, WebP, GIF, AVIF o SVG.",
+    imageSizeError: "La imagen seleccionada es demasiado grande.",
     exportSection: "Exportar",
     exportFormatLabel: "Formato",
     exportButton: "Descargar configuración",
@@ -106,6 +117,8 @@ const texts: HomeTexts = {
       "Separa los niveles de categoría con «/», sin dejar niveles vacíos.",
     errorDuplicate: "Otro producto del catálogo ya usa este nombre.",
     errorDuplicateCategory: "Otra categoría del catálogo ya usa este nombre.",
+    errorCategoryParent: "Elige una categoría existente que no sea esta misma.",
+    errorCategoryCycle: "Esta categoría padre deja las categorías en un bucle.",
     errorSku: "Usa letras mayúsculas, números y guiones, sin espacios.",
     errorDuplicateSku: "Otro producto del catálogo ya usa este código.",
     languageMockupLabel: "Cambiar idioma",
@@ -115,6 +128,9 @@ const texts: HomeTexts = {
       yaml: "Carpeta de configuración (YAML)",
       package: "Carpeta de configuración (ZIP)",
     },
+    draftStorageError: "El borrador ya no se guarda",
+    draftStorageErrorHint:
+      "El navegador no ha podido guardarlo, probablemente por falta de espacio. Quita imágenes o productos para que vuelva a conservarse al recargar.",
     sidebarProductsEmpty: "El catálogo está vacío.",
     sidebarDragHint:
       "Arrastra un producto a una carpeta para moverlo dentro del catálogo.",
@@ -132,6 +148,37 @@ const texts: HomeTexts = {
     removeFolderRemove: "Eliminar carpeta",
     errorFolder: "Usa letras, números y guiones. Separa los niveles con «/».",
     unnamedProduct: "Producto",
+    pageSection: "Páginas del sitio",
+    pageTitleLabel: "Título de la página",
+    pageTitlePlaceholder: "Sobre mí",
+    pageTitleHint: "Título que aparece en la cabecera y en la navegación.",
+    pageSlugLabel: "Ruta de la página",
+    pageSlugPlaceholder: "sobre-mi",
+    pageSlugHint:
+      "Se genera con el título. Puedes cambiarla: minúsculas, números y guiones.",
+    generatePageSlug: "Generar ruta",
+    pageSummaryLabel: "Introducción",
+    pageSummaryPlaceholder: "Una frase breve bajo el título",
+    pageSummaryHint: "Texto breve opcional que aparece bajo el título.",
+    pageBodyLabel: "Contenido",
+    pageBodyPlaceholder:
+      "Cuenta aquí la información de la página\nSepara los párrafos con una línea en blanco",
+    pageBodyHint:
+      "Texto de la página. Separa los párrafos con una línea en blanco.",
+    addPage: "Añadir página",
+    addNextPage: "Añadir página y continuar",
+    addNextPageError:
+      "Completa los campos marcados antes de añadir otra página.",
+    removePage: "Eliminar página",
+    removePageTitle: "¿Eliminar esta página?",
+    removePageDescription:
+      "La página desaparecerá del sitio generado y no podrá recuperarse.",
+    removePageCancel: "Cancelar",
+    removePageRemove: "Eliminar página",
+    deletePage: "Borrar página",
+    unnamedPage: "Página",
+    errorSlug: "Usa letras minúsculas, números y guiones, sin espacios.",
+    errorDuplicatePage: "Otra página del sitio ya usa esta ruta.",
   },
 };
 ---

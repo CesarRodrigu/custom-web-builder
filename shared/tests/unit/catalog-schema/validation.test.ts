@@ -232,6 +232,10 @@ describe("toValidationCode", () => {
       Folder: "folder",
       Duplicate: "duplicate",
       DuplicateCategory: "duplicate-category",
+      InvalidCategoryParent: "invalid-category-parent",
+      CategoryCycle: "category-cycle",
+      Slug: "slug",
+      DuplicatePage: "duplicate-page",
       Sku: "sku",
       DuplicateSku: "duplicate-sku",
     });

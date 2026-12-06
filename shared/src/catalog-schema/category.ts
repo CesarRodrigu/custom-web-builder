@@ -3,12 +3,14 @@
  * writes it.
  *
  * `categorySchema` is the exported document the front-end loads from
- * `categories/**`: the generated id, the name, the optional description and
- * the product references. `categoryDraftSchema` extends it with the
- * editor-only numeric id and drops the references, because membership is never
- * stored in the draft: the `categories` arrays of the products remain its
- * single source of truth. `Category` is the config entry, the document without
- * its id and references.
+ * `categories/**`: the generated id, the name, the optional description, the
+ * optional id of the parent category and the product references. A category
+ * with no parent is a root; the hierarchy is arbitrary deep. `categoryDraftSchema`
+ * extends it with the editor-only numeric id and the parent category name, and
+ * drops the references, because membership is never stored in the draft: the
+ * `categories` arrays of the products remain its single source of truth.
+ * `Category` is the normalized config entry, with the parent name that the
+ * exporter resolves to the generated id.
  */
 import { z } from "astro/zod";
 
@@ -44,6 +46,8 @@ export const categoryShape = z.object({
   name: z.string(),
   /** Free text shown under the name, when provided. */
   description: z.string().optional(),
+  /** Id of the parent category, or absent when the category is a root. */
+  parentId: z.string().optional(),
   /** Entry ids of the products that belong to the category, in display order. */
   products: z.array(z.string()),
 });
@@ -57,21 +61,67 @@ export const categorySchema = categoryShape.extend({
 /** Category document read by the front-end from `categories/**`. */
 export type CategoryDocument = z.infer<typeof categorySchema>;
 
+/**
+ * Builds the folder chain of every category from its parent ids.
+ *
+ * Each value holds the ids from the root down to the category itself, so the
+ * same chain serves as the folder path of an exported document and as the
+ * segments of its detail URL. A category whose parent is absent from the
+ * collection, or whose ancestry closes a cycle, is treated as a root.
+ * @param categories Categories with their generated id and optional parent id.
+ * @returns One path per category id, in root-to-leaf order.
+ */
+export function categoryPaths(
+  categories: readonly { id: string; parentId?: string }[],
+): Map<string, string[]> {
+  const parents = new Map(
+    categories.map((category) => [category.id, category.parentId]),
+  );
+  const paths = new Map<string, string[]>();
+
+  for (const category of categories) {
+    if (paths.has(category.id)) continue;
+    const chain: string[] = [];
+    const seen = new Set<string>();
+    let current: string | undefined = category.id;
+
+    while (
+      current !== undefined &&
+      parents.has(current) &&
+      !seen.has(current)
+    ) {
+      seen.add(current);
+      chain.unshift(current);
+      current = parents.get(current);
+    }
+
+    chain.forEach((id, index) => {
+      if (!paths.has(id)) paths.set(id, chain.slice(0, index + 1));
+    });
+  }
+
+  return paths;
+}
+
 /** Normalized category of the configuration the generator exports. */
-export type Category = Pick<
-  z.input<typeof categorySchema>,
-  "name" | "description"
->;
+export interface Category {
+  /** Display name of the category. */
+  name: string;
+  /** Free text shown under the name, when provided. */
+  description?: string;
+  /** Name of the parent category, absent when the category is a root. */
+  parentName?: string;
+}
 
 /**
  * Properties of a category as edited in the form, with no validation rules.
  *
- * It drops the references of the exported document, which the draft never
- * stores, and uses the editor-only numeric id. The stored draft derives its
- * partial from this shape.
+ * It drops the references and the generated id of the exported document, which
+ * the draft never stores, and uses the editor-only numeric id and the parent
+ * category name. The stored draft derives its partial from this shape.
  */
 export const categoryDraftShape = categoryShape
-  .omit({ id: true, products: true })
+  .omit({ id: true, products: true, parentId: true })
   .extend({
     /** Incremental id of the category row. */
     id: z.number(),
@@ -79,6 +129,8 @@ export const categoryDraftShape = categoryShape
     name: z.string(),
     /** Free description of the category. */
     description: z.string(),
+    /** Name of the parent category, blank or absent when the category is a root. */
+    parentName: z.string().optional(),
   });
 
 /**
@@ -95,8 +147,9 @@ export const categoryDraftSchema = categoryDraftShape.extend({
 });
 
 /**
- * Category as edited in the form: a named group with a free description. Its
- * products are not stored here; they are read from the `categories` arrays of
- * the products, which stay the single source of truth for membership.
+ * Category as edited in the form: a named group with a free description and an
+ * optional parent category selected by name. Its products are not stored here;
+ * they are read from the `categories` arrays of the products, which stay the
+ * single source of truth for membership.
  */
 export type CategoryDraft = z.input<typeof categoryDraftSchema>;

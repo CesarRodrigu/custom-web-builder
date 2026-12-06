@@ -5,18 +5,16 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
 import type { CatalogCategory } from "@/lib/category";
 import { getCategoryStaticPaths } from "@/lib/content";
 
+import { siteLayoutTextsEs, productTextsEs } from "@/config/translations";
+
 const texts: CategoryTexts = {
-  navHome: "Inicio",
-  navProducts: "Productos",
-  navCategories: "Categorías",
+  ...siteLayoutTextsEs,
+  ...productTextsEs,
   eyebrow: "Categoría",
   empty: "Todavía no hay productos en esta categoría.",
   backToProducts: "Volver a productos",
-  statusRecommended: "Recomendado",
-  statusNotForSale: "No en venta",
-  stockLabel: "Stock",
-  footerContact: "Contacto",
-  footerRights: "Todos los derechos reservados.",
+  productCountOne: "producto",
+  productCountOther: "productos",
 };
 
 export const getStaticPaths = getCategoryStaticPaths;

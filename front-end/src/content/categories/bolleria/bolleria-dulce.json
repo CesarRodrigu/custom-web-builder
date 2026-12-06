@@ -1,0 +1,12 @@
+{
+  "$schema": "../../schemas/category.schema.json",
+  "id": "bolleria-dulce",
+  "name": "Bollería dulce",
+  "parentId": "bolleria",
+  "products": [
+    "caracola-de-canela",
+    "croissant-de-mantequilla",
+    "ensaimada",
+    "napolitana-de-chocolate"
+  ]
+}

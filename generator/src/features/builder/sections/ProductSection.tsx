@@ -8,6 +8,7 @@ import CategoryField from "@/features/builder/fields/CategoryField";
 import type { BuilderTexts } from "@/features/builder/builder-texts";
 import { productInputId } from "@/features/builder/editor-section";
 import BigTextField from "@/features/builder/fields/BigTextField";
+import ImagesField from "@/features/builder/fields/ImagesField";
 import SelectField from "@/features/builder/fields/SelectField";
 import SkuField from "@/features/builder/fields/SkuField";
 import TextField from "@/features/builder/fields/TextField";
@@ -17,11 +18,11 @@ import { Plus } from "lucide-react";
 import {
   ProductEditorField,
   ProductStatus,
-  toImageListInput,
   toPriceInput,
   toStockInput,
   type ProductDraft,
 } from "@/lib/catalog/schema";
+import type { ImageSelection } from "@/lib/images/gallery";
 
 /** Props of one product page. */
 interface ProductSectionProps {
@@ -40,6 +41,8 @@ interface ProductSectionProps {
   onChange: (field: ProductEditorField, value: string) => void;
   /** Called with the full category list whenever the category selection changes. */
   onCategoriesChange: (categories: string[]) => void;
+  /** Called with the gallery and the chosen main image whenever they change. */
+  onImagesChange: (selection: ImageSelection) => void;
   /** Called when the user asks to rebuild the SKU from the current names. */
   onGenerateSku: () => void;
   /** Called when the user removes this product from the catalog. */
@@ -68,6 +71,7 @@ export function ProductSection(props: Readonly<ProductSectionProps>) {
     getError,
     onChange,
     onCategoriesChange,
+    onImagesChange,
     onGenerateSku,
     onRemove,
     onAddNext,
@@ -79,6 +83,7 @@ export function ProductSection(props: Readonly<ProductSectionProps>) {
     { value: ProductStatus.Recommended, label: texts.productStatusRecommended },
     { value: ProductStatus.NotForSale, label: texts.productStatusNotForSale },
   ];
+
   return (
     <section className="flex flex-col gap-4">
       <h2 className="text-lg font-semibold">
@@ -118,16 +123,14 @@ export function ProductSection(props: Readonly<ProductSectionProps>) {
           onChange={(value) => onChange(ProductEditorField.Price, value)}
         />
       </div>
-      <TextField
-        id={productInputId(index, ProductEditorField.MainImage)}
-        label={texts.productMainImageLabel}
-        placeholder={texts.productMainImagePlaceholder}
-        description={texts.productMainImageHint}
-        value={product.mainImage}
+      <ImagesField
+        index={index}
+        selection={{ mainImage: product.mainImage, images: product.images }}
+        texts={texts}
         errorText={getError(
           `products.${index}.${ProductEditorField.MainImage}`,
         )}
-        onChange={(value) => onChange(ProductEditorField.MainImage, value)}
+        onChange={onImagesChange}
       />
       <CategoryField
         index={index}
@@ -180,14 +183,6 @@ export function ProductSection(props: Readonly<ProductSectionProps>) {
           onChange={(value) => onChange(ProductEditorField.Status, value)}
         />
       </div>
-      <BigTextField
-        id={productInputId(index, ProductEditorField.Images)}
-        label={texts.productImagesLabel}
-        placeholder={texts.productImagesPlaceholder}
-        description={texts.productImagesHint}
-        value={toImageListInput(product.images)}
-        onChange={(value) => onChange(ProductEditorField.Images, value)}
-      />
       <div className="flex items-center justify-between gap-2">
         <RemoveProductButton
           texts={texts}

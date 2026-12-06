@@ -1,13 +1,14 @@
 import type { APIRoute, GetStaticPathsResult } from "astro";
-import { getCollection, getEntries, getEntry } from "astro:content";
+import { getEntries, getEntry } from "astro:content";
 import { locales } from "@/config/site";
+import { loadProducts } from "@/lib/content";
 
 /**
  * Builds the Markdown mirror path of every product for every locale.
  * @returns One path per locale and product, with the product entry as prop.
  */
 export async function getStaticPaths(): Promise<GetStaticPathsResult> {
-  const products = await getCollection("products");
+  const products = await loadProducts();
 
   return locales.flatMap((locale) =>
     products.map((product) => ({
@@ -18,6 +19,7 @@ export async function getStaticPaths(): Promise<GetStaticPathsResult> {
       props: {
         post: product,
       },
+      cacheKey: product.cacheKey,
     })),
   );
 }

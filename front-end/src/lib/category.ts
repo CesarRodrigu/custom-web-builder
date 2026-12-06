@@ -27,8 +27,20 @@ export interface CatalogCategory {
   name: string;
   /** Free text shown under the name, when provided. */
   description?: string;
+  /** Id of the parent category, absent when the category is a root. */
+  parentId?: string;
+  /** Nested route of the category, from its root ancestor down to its id. */
+  path: string;
   /** Referenced products that exist in the export, in document order. */
   products: CatalogProduct[];
+}
+
+/** One category and the subcategories nested under it. */
+export interface CategoryTreeNode {
+  /** Category rendered by this node. */
+  category: CatalogCategory;
+  /** Direct children, sorted by display name. */
+  children: CategoryTreeNode[];
 }
 
 /**
@@ -54,6 +66,7 @@ export function toCatalogCategory(
   const category: CatalogCategory = {
     id,
     name: document.name,
+    path: id,
     products: document.products.flatMap((reference) => {
       const productId =
         typeof reference === "string" ? reference : reference.id;
@@ -70,6 +83,9 @@ export function toCatalogCategory(
 
   if (document.description) {
     category.description = document.description;
+  }
+  if (document.parentId) {
+    category.parentId = document.parentId;
   }
 
   return category;
@@ -88,6 +104,40 @@ export function sortCategoriesByName(
   return [...categories].sort((left, right) =>
     left.name.localeCompare(right.name, locale),
   );
+}
+
+/**
+ * Groups the exported categories into the hierarchy their parent ids describe.
+ *
+ * Every category appears exactly once: a category whose parent is missing from
+ * the export becomes a root, so one stale id does not hide the whole catalog.
+ * @param categories Categories to arrange; the input array is not mutated.
+ * @param locale Locale used to sort siblings by display name.
+ * @returns Root nodes with their nested children, in display order.
+ */
+export function buildCategoryTree(
+  categories: readonly CatalogCategory[],
+  locale: string,
+): CategoryTreeNode[] {
+  const nodes = new Map<string, CategoryTreeNode>(
+    sortCategoriesByName(categories, locale).map((category) => [
+      category.id,
+      { category, children: [] },
+    ]),
+  );
+  const roots: CategoryTreeNode[] = [];
+
+  for (const node of nodes.values()) {
+    const parentId = node.category.parentId;
+    const parent = parentId === undefined ? undefined : nodes.get(parentId);
+    if (parent && parent !== node) {
+      parent.children.push(node);
+    } else {
+      roots.push(node);
+    }
+  }
+
+  return roots;
 }
 
 /**

@@ -3,20 +3,27 @@
  *
  * The draft is what the user edits, the configuration is the normalized result
  * the generator exports. Both live here with their Zod schemas so a field added
- * to the model has one definition for every consumer of the workspace.
+ * to the model, including a content page, has one definition for every consumer
+ * of the workspace.
  */
 import { z } from "astro/zod";
 
 import type { Category, CategoryDraft } from "./category";
 import { categoryDraftSchema, categoryDraftShape } from "./category";
 import type { FieldIssue } from "./validation";
-import { ValidationCode, isValidFolderPath } from "./validation";
+import {
+  ValidationCode,
+  isValidCategoryName,
+  isValidFolderPath,
+} from "./validation";
 import type { Product, ProductDraft } from "./product";
 import {
   isMainImageConsistent,
   productDraftSchema,
   productDraftShape,
 } from "./product";
+import type { Page, PageDraft } from "./page";
+import { pageDraftSchema, pageDraftShape } from "./page";
 import type { SiteMeta } from "./site";
 import { siteMetaSchema, siteMetaShape } from "./site";
 
@@ -30,6 +37,8 @@ export interface SiteConfigDraft {
   products: ProductDraft[];
   /** Categories of the catalog, possibly empty while the user adds entries. */
   categories: CategoryDraft[];
+  /** Content pages of the site, possibly empty while the user adds entries. */
+  pages: PageDraft[];
 }
 
 /**
@@ -48,6 +57,8 @@ export const siteConfigDraftShape = z.object({
   products: z.array(productDraftShape),
   /** Categories of the catalog. */
   categories: z.array(categoryDraftShape),
+  /** Content pages of the site. */
+  pages: z.array(pageDraftShape),
 });
 
 /**
@@ -70,6 +81,8 @@ export const siteConfigDraftSchema = siteConfigDraftShape
     products: z.array(productDraftSchema),
     /** Categories of the catalog, possibly empty. */
     categories: z.array(categoryDraftSchema),
+    /** Content pages of the site, possibly empty. */
+    pages: z.array(pageDraftSchema),
   })
   .superRefine((draft, context) => {
     draft.products.forEach((product, index) => {
@@ -98,6 +111,70 @@ export const siteConfigDraftSchema = siteConfigDraftShape
         });
       }
     });
+
+    const categoryParent = new Map<string, string>();
+    for (const category of draft.categories) {
+      const name = category.name.trim().toLowerCase();
+      const parentName = (category.parentName ?? "").trim().toLowerCase();
+      if (
+        name !== "" &&
+        parentName !== "" &&
+        name !== parentName &&
+        categoryNameCounts.has(parentName)
+      ) {
+        categoryParent.set(name, parentName);
+      }
+    }
+    draft.categories.forEach((category, index) => {
+      const parentName = (category.parentName ?? "").trim();
+      if (parentName === "") return;
+      const name = category.name.trim().toLowerCase();
+      const parent = parentName.toLowerCase();
+      const parentPath = ["categories", index, "parentName"];
+      if (
+        !isValidCategoryName(parentName) ||
+        parent === name ||
+        !categoryNameCounts.has(parent)
+      ) {
+        context.addIssue({
+          code: "custom",
+          message: ValidationCode.InvalidCategoryParent,
+          path: parentPath,
+        });
+        return;
+      }
+      const seen = new Set<string>([name]);
+      let ancestor = categoryParent.get(name);
+      while (ancestor !== undefined) {
+        if (seen.has(ancestor)) {
+          context.addIssue({
+            code: "custom",
+            message: ValidationCode.CategoryCycle,
+            path: parentPath,
+          });
+          return;
+        }
+        seen.add(ancestor);
+        ancestor = categoryParent.get(ancestor);
+      }
+    });
+
+    const slugCounts = new Map<string, number>();
+    for (const page of draft.pages) {
+      const slug = page.slug.trim().toLowerCase();
+      if (slug === "") continue;
+      slugCounts.set(slug, (slugCounts.get(slug) ?? 0) + 1);
+    }
+    draft.pages.forEach((page, index) => {
+      const slug = page.slug.trim().toLowerCase();
+      if (slug !== "" && (slugCounts.get(slug) ?? 0) > 1) {
+        context.addIssue({
+          code: "custom",
+          message: ValidationCode.DuplicatePage,
+          path: ["pages", index, "slug"],
+        });
+      }
+    });
   });
 
 /** The declarative document the generator consumes and the front-end reads. */
@@ -110,6 +187,8 @@ export interface SiteConfig {
   products: Product[];
   /** Normalized categories of the catalog, possibly empty. */
   categories: Category[];
+  /** Normalized content pages of the site, possibly empty. */
+  pages: Page[];
 }
 
 /** Result of validating a draft: either the normalized configuration or its issues. */

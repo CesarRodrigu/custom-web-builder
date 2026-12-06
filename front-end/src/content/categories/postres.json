@@ -2,5 +2,16 @@
   "$schema": "../schemas/category.schema.json",
   "id": "postres",
   "name": "Postres",
-  "products": ["tarta-de-manzana", "crepe-de-frambuesa"]
+  "description": "Tartas, cremas y dulces de temporada.",
+  "products": [
+    "arroz-con-leche",
+    "brownie-de-chocolate",
+    "crepe-de-frambuesa",
+    "flan-de-huevo",
+    "tarta-de-chocolate",
+    "tarta-de-limon",
+    "tarta-de-manzana",
+    "tarta-de-queso",
+    "tarta-sacher"
+  ]
 }

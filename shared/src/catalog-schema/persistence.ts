@@ -12,7 +12,13 @@ import { z } from "astro/zod";
 import { siteConfigDraftShape } from "./config";
 import type { SiteConfigDraft } from "./config";
 
-/** localStorage key under which the editor draft is persisted. */
+/** IndexedDB database that holds the editor draft. */
+export const DRAFT_DATABASE_NAME = "custom-web-builder";
+
+/** Object store of that database where the draft document lives. */
+export const DRAFT_STORE_NAME = "draft";
+
+/** Key of the single draft record inside the object store. */
 export const DRAFT_STORAGE_KEY = "custom-web-builder:draft";
 
 /**
@@ -42,12 +48,14 @@ export interface DraftPersistence {
   load(): Promise<SiteConfigDraft | undefined>;
   /**
    * Persists the draft, replacing whatever was stored before. Persistence is
-   * best effort: implementations report their own failures and resolve even
-   * when the write fails, so a broken store degrades to in memory editing
-   * rather than interrupting it.
+   * best effort: implementations resolve even when the write fails, so a broken
+   * store degrades to in memory editing rather than interrupting it.
    * @param draft Draft to persist, valid or not: the implementation stores
    * whatever the editor is editing, so an unfinished form also survives a
    * reload.
+   * @returns A promise resolving to `true` when the draft was stored and
+   * `false` when the store rejected it or is missing, so the caller can tell
+   * the user that the edits no longer survive a reload.
    */
-  save(draft: SiteConfigDraft): Promise<void>;
+  save(draft: SiteConfigDraft): Promise<boolean>;
 }

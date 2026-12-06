@@ -1,3 +1,4 @@
+import { contentRelativePath } from "@/config/content";
 import { defaultLocale, hreflangCodes } from "@/config/site";
 import { siteDescription, siteName } from "@/config/site-content";
 import { GET } from "@/pages/rss.xml";
@@ -14,7 +15,7 @@ vi.mock("@astrojs/rss", () => ({ default: mocks.rss }));
 const productEntries = [
   {
     id: "panes/baguette",
-    filePath: "src/content/products/panes/baguette.json",
+    filePath: contentRelativePath("products/panes/baguette.json"),
     data: {
       name: "Baguette",
       shortDescription: "Miga ligera y corteza fina.",
@@ -23,7 +24,7 @@ const productEntries = [
   },
   {
     id: "pasteles/tarta-de-manzana",
-    filePath: "src/content/products/pasteles/tarta-de-manzana.json",
+    filePath: contentRelativePath("products/pasteles/tarta-de-manzana.json"),
     data: {
       name: "Tarta de manzana",
       shortDescription: "Manzana caramelizada.",

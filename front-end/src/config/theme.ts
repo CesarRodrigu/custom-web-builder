@@ -20,7 +20,19 @@ export const Theme = {
 /** Theme preference selected by the user. */
 export type Theme = (typeof Theme)[keyof typeof Theme];
 
-/** `localStorage` key where the resolved theme is persisted. */
+/** Every supported preference, in the order the menu presents them. */
+export const themes = Object.values(Theme);
+
+/**
+ * Narrows an arbitrary stored value to a theme preference.
+ * @param value Value read from `localStorage`.
+ * @returns Whether the value is a supported preference.
+ */
+export function isTheme(value: unknown): value is Theme {
+  return themes.includes(value as Theme);
+}
+
+/** `localStorage` key where the theme preference is persisted. */
 export const THEME_STORAGE_KEY = "theme";
 
 /** Class toggled on the document root while the dark palette is active. */

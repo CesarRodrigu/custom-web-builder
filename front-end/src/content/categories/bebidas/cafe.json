@@ -1,0 +1,7 @@
+{
+  "$schema": "../../schemas/category.schema.json",
+  "id": "cafe",
+  "name": "Café",
+  "parentId": "bebidas",
+  "products": ["cafe-de-especialidad", "capuchino"]
+}

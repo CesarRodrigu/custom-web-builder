@@ -9,4 +9,5 @@ export * from "./site";
 export * from "./product";
 export * from "./category";
 export * from "./config";
+export * from "./page";
 export * from "./persistence";

@@ -1,0 +1,7 @@
+{
+  "$schema": "../schemas/page.schema.json",
+  "id": "pedidos-personalizados",
+  "title": "Pedidos personalizados",
+  "summary": "Tartas, bandejas y encargos para celebraciones.",
+  "body": "Preparamos tartas por encargo, bandejas de bollería para reuniones y pan para eventos. Los encargos se cierran con al menos 48 horas de antelación, y las tartas de más de tres capas necesitan cuatro días.\n\nCuéntanos la fecha, el número de comensales y si hay alguna alergia o intolerancia que debamos tener en cuenta. Te enviamos una propuesta con las opciones disponibles y el importe antes de confirmar.\n\nLos pedidos personalizados se recogen siempre en el local. Si necesitas entrega a domicilio, lo acordamos al cerrar el encargo."
+}

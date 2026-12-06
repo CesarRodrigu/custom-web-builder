@@ -8,24 +8,36 @@
  * may be a nested path such as `dulces/tartas`; products without a folder sit
  * directly in `products/`. Categories never become product folders: they travel
  * inside every product document as a flat array and are also collected into one
- * document per distinct category under `categories/`. Each of those documents
- * carries a generated unique id, so the front-end can use it as the entry id of
- * its categories collection instead of deriving one from the file name. This
- * module builds the tree as a path/content map, independent of how it is later
- * delivered to the user.
+ * document per distinct category under `categories/` and one document per
+ * content page under `pages/`. Every generated document carries a stable unique
+ * id, so the front-end can use it as the collection entry id instead of deriving
+ * one from the file name. Uploaded images travel as data URLs in the draft and
+ * are written as files under `images/products/`, with every document reference
+ * rewritten to that package path. This module builds the tree as a path/content
+ * map, independent of how it is later delivered to the user: text entries hold
+ * serialized documents, image entries hold base64 data URLs.
  */
+import { categoryPaths } from "@custom-web-builder/shared/catalog-schema";
 import { toSlug } from "@custom-web-builder/shared/web-metadata";
 import {
   defaultExportFormat,
   type ExportFormat,
 } from "@/lib/export/formats/format";
 import {
+  collectImageAssets,
+  toPackageImageReference,
+  type ImageAssets,
+} from "@/lib/export/images";
+import {
   categoryJsonSchema,
   optionalField,
+  pageJsonSchema,
   productJsonSchema,
   siteJsonSchema,
   type Category,
   type CategoryDocument,
+  type Page,
+  type PageDocument,
   type Product,
   type SiteConfig,
 } from "@/lib/catalog/schema";
@@ -35,6 +47,9 @@ export const PRODUCTS_FOLDER = "products";
 
 /** Folder that holds one document per generated category of the catalog. */
 export const CATEGORIES_FOLDER = "categories";
+
+/** Folder that holds one document per generated content page of the site. */
+export const PAGES_FOLDER = "pages";
 
 /**
  * Converts a package path of the tree into a product folder path relative to
@@ -66,16 +81,30 @@ export const DOCUMENT_SCHEMA_FILES = {
   site: `${SCHEMAS_FOLDER}/site.schema.json`,
   product: `${SCHEMAS_FOLDER}/product.schema.json`,
   category: `${SCHEMAS_FOLDER}/category.schema.json`,
+  page: `${SCHEMAS_FOLDER}/page.schema.json`,
 } as const;
 
 /**
  * Splits a product into the fields its own file contains, keeping the flat
- * category names and dropping the optional fields that are blank. The SKU, the
- * main image and the gallery are always written.
+ * category names and dropping the optional fields that are blank. Uploaded
+ * images are replaced by their package paths, and an uploaded main image is
+ * added to the gallery so the written document satisfies the product schema.
  * @param product Normalized product.
+ * @param references Uploaded image references of the whole configuration.
  * @returns The JSON-ready content of the product file.
  */
-function toProductDocument(product: Product): Product {
+function toProductDocument(
+  product: Product,
+  references: ImageAssets["references"],
+): Product {
+  const mainImage = toPackageImageReference(product.mainImage, references);
+  const gallery = product.images.map((image) =>
+    toPackageImageReference(image, references),
+  );
+  const images =
+    mainImage !== "" && !gallery.includes(mainImage)
+      ? [mainImage, ...gallery]
+      : gallery;
   return {
     sku: product.sku,
     name: product.name,
@@ -85,8 +114,8 @@ function toProductDocument(product: Product): Product {
     ...optionalField("longDescription", product.longDescription),
     ...(product.stock === undefined ? {} : { stock: product.stock }),
     ...(product.status === undefined ? {} : { status: product.status }),
-    mainImage: product.mainImage,
-    images: product.images,
+    mainImage,
+    images,
   };
 }
 
@@ -173,8 +202,9 @@ function toProductEntryId(
  * half edited package never loses a membership. The id is the slug of
  * the name, or `category-<position>` when the name leaves no slug, with a
  * numeric suffix added when two names would otherwise produce the same id.
- * Product references are the entry ids of the products that declare the
- * category, in catalog order.
+ * A category with a parent name carries the generated id of that parent, so
+ * the hierarchy survives the export. Product references are the entry ids of
+ * the products that declare the category, in catalog order.
  * @param products Normalized products of the configuration.
  * @param categories Normalized categories of the configuration.
  * @param format Export format, used to derive the product entry ids.
@@ -187,16 +217,23 @@ export function buildCategoryDocuments(
 ): CategoryDocument[] {
   const byName = new Map<
     string,
-    { name: string; description?: string; productIds: string[] }
+    {
+      name: string;
+      description?: string;
+      parentName?: string;
+      productIds: string[];
+    }
   >();
 
   for (const category of categories) {
     const name = category.name.trim();
     if (name === "") continue;
     const description = category.description?.trim();
+    const parentName = category.parentName?.trim();
     byName.set(name.toLowerCase(), {
       name,
       ...(description ? { description } : {}),
+      ...(parentName ? { parentName } : {}),
       productIds: [],
     });
   }
@@ -219,8 +256,9 @@ export function buildCategoryDocuments(
   });
 
   const usedIds = new Set<string>();
-  return [...byName.values()].map(
-    ({ name, description, productIds }, index) => {
+  const idsByName = new Map<string, string>();
+  const records = [...byName.values()].map(
+    ({ name, description, parentName, productIds }, index) => {
       const base = toSlug(name) || `category-${index + 1}`;
       let id = base;
       let suffix = 2;
@@ -229,14 +267,51 @@ export function buildCategoryDocuments(
         suffix += 1;
       }
       usedIds.add(id);
-      return {
-        id,
-        name,
-        ...(description ? { description } : {}),
-        products: productIds,
-      };
+      idsByName.set(name.toLowerCase(), id);
+      return { id, name, description, parentName, productIds };
     },
   );
+
+  return records.map(({ id, name, description, parentName, productIds }) => {
+    const parentId = parentName
+      ? idsByName.get(parentName.toLowerCase())
+      : undefined;
+    return {
+      id,
+      name,
+      ...(description ? { description } : {}),
+      ...(parentId ? { parentId } : {}),
+      products: productIds,
+    };
+  });
+}
+
+/**
+ * Builds one document per content page of the site, in editor order. The id is
+ * the slugged page slug, or `page-<position>` when no alphanumeric character
+ * remains, with a numeric suffix added when two slugs would collide. The
+ * optional summary is omitted when blank so the document carries only content.
+ * @param pages Normalized content pages of the configuration.
+ * @returns Page documents ready to be serialized into the package.
+ */
+export function buildPageDocuments(pages: readonly Page[]): PageDocument[] {
+  const usedIds = new Set<string>();
+  return pages.map((page, index) => {
+    const base = toSlug(page.slug) || `page-${index + 1}`;
+    let id = base;
+    let suffix = 2;
+    while (usedIds.has(id)) {
+      id = `${base}-${suffix}`;
+      suffix += 1;
+    }
+    usedIds.add(id);
+    return {
+      id,
+      title: page.title,
+      ...(page.summary?.trim() ? { summary: page.summary.trim() } : {}),
+      body: page.body,
+    };
+  });
 }
 
 /**
@@ -274,10 +349,33 @@ function withSchemaReference<T extends object>(
 }
 
 /**
+ * Builds the path of one category document under the categories folder.
+ *
+ * Ancestor ids become folders and the category id becomes the file name, so the
+ * exported tree mirrors the parent hierarchy.
+ * @param category Generated category document.
+ * @param pathsById Folder chains returned by `categoryPaths`.
+ * @param format Export format, which contributes the file extension.
+ * @returns Path like `categories/postres/tartas/tartas-de-fruta.json`.
+ */
+export function toCategoryPath(
+  category: Pick<CategoryDocument, "id">,
+  pathsById: ReadonlyMap<string, readonly string[]>,
+  format: ExportFormat,
+): string {
+  const path = pathsById.get(category.id) ?? [category.id];
+  return [
+    CATEGORIES_FOLDER,
+    ...path.slice(0, -1),
+    `${path.at(-1) ?? category.id}.${format.fileExtension}`,
+  ].join("/");
+}
+
+/**
  * Builds the whole configuration package as a path/content map: the site
  * configuration file, the folder list when the user created any folder, one
  * product document per catalog entry and one category document per distinct
- * category name.
+ * category name under the folders its parents describe.
  * @param config Validated site configuration, as returned by `parseSiteConfig`.
  * @param format Export format, which contributes the file extension and
  * serialization by delegating to the format's own serializer.
@@ -288,6 +386,7 @@ export function buildSiteFileMap(
   config: SiteConfig,
   format: ExportFormat = defaultExportFormat,
 ): Record<string, string> {
+  const imageAssets = collectImageAssets(config);
   const siteFile = `site.${format.fileExtension}`;
   const files: Record<string, string> = {
     [siteFile]: format.serialize(
@@ -303,20 +402,30 @@ export function buildSiteFileMap(
     const path = toProductPath(product, index + 1, format);
     files[path] = format.serialize(
       withSchemaReference(
-        toProductDocument(product),
+        toProductDocument(product, imageAssets.references),
         path,
         DOCUMENT_SCHEMA_FILES.product,
       ),
     );
   });
-  buildCategoryDocuments(config.products, config.categories, format).forEach(
-    (document) => {
-      const path = `${CATEGORIES_FOLDER}/${document.id}.${format.fileExtension}`;
-      files[path] = format.serialize(
-        withSchemaReference(document, path, DOCUMENT_SCHEMA_FILES.category),
-      );
-    },
+  const categoryDocuments = buildCategoryDocuments(
+    config.products,
+    config.categories,
+    format,
   );
+  const categoryPathsById = categoryPaths(categoryDocuments);
+  categoryDocuments.forEach((document) => {
+    const path = toCategoryPath(document, categoryPathsById, format);
+    files[path] = format.serialize(
+      withSchemaReference(document, path, DOCUMENT_SCHEMA_FILES.category),
+    );
+  });
+  buildPageDocuments(config.pages).forEach((document) => {
+    const path = `${PAGES_FOLDER}/${document.id}.${format.fileExtension}`;
+    files[path] = format.serialize(
+      withSchemaReference(document, path, DOCUMENT_SCHEMA_FILES.page),
+    );
+  });
   files[DOCUMENT_SCHEMA_FILES.site] = JSON.stringify(siteJsonSchema(), null, 2);
   files[DOCUMENT_SCHEMA_FILES.product] = JSON.stringify(
     productJsonSchema(),
@@ -328,5 +437,7 @@ export function buildSiteFileMap(
     null,
     2,
   );
+  files[DOCUMENT_SCHEMA_FILES.page] = JSON.stringify(pageJsonSchema(), null, 2);
+  Object.assign(files, imageAssets.files);
   return files;
 }

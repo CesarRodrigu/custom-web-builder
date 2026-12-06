@@ -3,14 +3,17 @@ import { describe, expect, it } from "vitest";
 import { exportFormats, getExportFormat } from "@/lib/export/formats/format";
 import {
   buildCategoryDocuments,
+  buildPageDocuments,
   buildSiteFileMap,
   DOCUMENT_SCHEMA_FILES,
   FOLDERS_FILE,
+  PAGES_FOLDER,
   SITE_FILE,
   toProductPaths,
   toRelativeFolderPath,
 } from "@/lib/export/package";
 import {
+  normalizedPageWith,
   normalizedProductWith,
   siteConfigWith,
 } from "@tests/unit/helpers/fixtures";
@@ -340,6 +343,39 @@ describe("buildSiteFileMap", () => {
     );
   });
 
+  it("writes subcategories in the folders their parents describe", () => {
+    const config = siteConfigWith({
+      products: [
+        normalizedProductWith({
+          name: "Tarta de manzana",
+          categories: ["Postres", "Tartas", "Tartas de fruta"],
+        }),
+      ],
+      categories: [
+        { name: "Postres" },
+        { name: "Tartas", parentName: "Postres" },
+        { name: "Tartas de fruta", parentName: "Tartas" },
+      ],
+    });
+
+    const files = buildSiteFileMap(config);
+
+    expect(
+      Object.keys(files).filter((path) => path.startsWith("categories/")),
+    ).toEqual([
+      "categories/postres.json",
+      "categories/postres/tartas.json",
+      "categories/postres/tartas/tartas-de-fruta.json",
+    ]);
+    expect(
+      JSON.parse(files["categories/postres/tartas.json"] ?? ""),
+    ).toMatchObject({ id: "tartas", parentId: "postres" });
+    expect(
+      JSON.parse(files["categories/postres/tartas/tartas-de-fruta.json"] ?? "")
+        .$schema,
+    ).toBe("../../../schemas/category.schema.json");
+  });
+
   it("writes the Zod generated JSON Schemas in every export format", () => {
     for (const format of exportFormats) {
       const files = buildSiteFileMap(siteConfigWith(), format);
@@ -379,6 +415,48 @@ describe("buildSiteFileMap", () => {
     expect(files["folders.yaml"]).toContain("dulces");
     expect(files["products/dulces/bread.yaml"]).toContain("price: 1");
     expect(files["categories/bread.yaml"]).toContain("id: bread");
+  });
+
+  it("writes one file per content page and omits a blank summary", () => {
+    const config = siteConfigWith({
+      pages: [
+        normalizedPageWith({
+          slug: "sobre-mi",
+          title: "Sobre mí",
+          summary: "  Quiénes somos  ",
+          body: "Somos una panadería familiar.",
+        }),
+        normalizedPageWith({
+          slug: "contacto",
+          title: "Contacto",
+          summary: "   ",
+          body: "Escríbenos.",
+        }),
+      ],
+    });
+
+    const files = buildSiteFileMap(config);
+
+    expect(Object.keys(files)).toEqual([
+      SITE_FILE,
+      "pages/sobre-mi.json",
+      "pages/contacto.json",
+      ...Object.values(DOCUMENT_SCHEMA_FILES),
+    ]);
+    expect(readDocument(files, "pages/sobre-mi.json")).toEqual({
+      id: "sobre-mi",
+      title: "Sobre mí",
+      summary: "Quiénes somos",
+      body: "Somos una panadería familiar.",
+    });
+    expect(readDocument(files, "pages/contacto.json")).toEqual({
+      id: "contacto",
+      title: "Contacto",
+      body: "Escríbenos.",
+    });
+    expect(JSON.parse(files["pages/sobre-mi.json"] ?? "").$schema).toBe(
+      "../schemas/page.schema.json",
+    );
   });
 });
 
@@ -456,6 +534,19 @@ describe("buildCategoryDocuments", () => {
     ]);
   });
 
+  it("resolves the parent name to the generated parent id", () => {
+    expect(
+      buildCategoryDocuments(
+        [],
+        [{ name: "Postres" }, { name: "Tartas", parentName: " postres " }],
+        getExportFormat("json")!,
+      ),
+    ).toEqual([
+      { id: "postres", name: "Postres", products: [] },
+      { id: "tartas", name: "Tartas", parentId: "postres", products: [] },
+    ]);
+  });
+
   it("disambiguates names that would produce the same slug", () => {
     const products = [
       normalizedProductWith({
@@ -498,5 +589,91 @@ describe("buildCategoryDocuments", () => {
         getExportFormat("json")!,
       ),
     ).toEqual([]);
+  });
+});
+
+describe("buildPageDocuments", () => {
+  it("keeps the page order and derives a unique id from each slug", () => {
+    const pages = [
+      normalizedPageWith({ slug: "sobre-mi", title: "Sobre mí" }),
+      normalizedPageWith({ slug: "sobre-mi", title: "Sobre mi" }),
+      normalizedPageWith({ slug: "contacto", title: "Contacto" }),
+    ];
+
+    expect(buildPageDocuments(pages).map((page) => page.id)).toEqual([
+      "sobre-mi",
+      "sobre-mi-2",
+      "contacto",
+    ]);
+  });
+
+  it("falls back to a numbered id when a slug leaves no characters", () => {
+    expect(
+      buildPageDocuments([normalizedPageWith({ slug: "***" })]).map(
+        (page) => page.id,
+      ),
+    ).toEqual(["page-1"]);
+  });
+
+  it("returns no documents when the site declares no content pages", () => {
+    expect(buildPageDocuments([])).toEqual([]);
+  });
+
+  it("writes the page files under the pages folder of every format", () => {
+    for (const format of exportFormats) {
+      const files = buildSiteFileMap(
+        siteConfigWith({
+          pages: [normalizedPageWith({ slug: "contacto", title: "Contacto" })],
+        }),
+        format,
+      );
+
+      expect(
+        files[`${PAGES_FOLDER}/contacto.${format.fileExtension}`],
+      ).toBeTypeOf("string");
+    }
+  });
+});
+
+describe("buildSiteFileMap with uploaded images", () => {
+  const png = "data:image/png;base64,QUJD";
+
+  it("writes the image file and rewrites its references in the document", () => {
+    const files = buildSiteFileMap(
+      siteConfigWith({
+        products: [
+          normalizedProductWith({
+            name: "Tarta de manzana",
+            mainImage: png,
+            images: [png],
+          }),
+        ],
+      }),
+    );
+    const path = "images/products/tarta-de-manzana-1.png";
+    const document = readDocument(files, "products/tarta-de-manzana.json");
+
+    expect(files[path]).toBe(png);
+    expect(document.mainImage).toBe(path);
+    expect(document.images).toEqual([path]);
+  });
+
+  it("adds an uploaded main image to the gallery it was not part of", () => {
+    const files = buildSiteFileMap(
+      siteConfigWith({
+        products: [
+          normalizedProductWith({
+            name: "Croissant",
+            mainImage: png,
+            images: [],
+          }),
+        ],
+      }),
+    );
+    const path = "images/products/croissant-1.png";
+    const document = readDocument(files, "products/croissant.json");
+
+    expect(document.images).toEqual([path]);
+    expect(JSON.stringify(document)).not.toContain("data:image/");
   });
 });

@@ -1,0 +1,14 @@
+{
+  "$schema": "../schemas/category.schema.json",
+  "id": "bolleria",
+  "name": "Bollería",
+  "description": "Bollería de mantequilla fermentada durante la noche.",
+  "products": [
+    "caracola-de-canela",
+    "croissant-de-mantequilla",
+    "empanada-gallega",
+    "ensaimada",
+    "hojaldre-de-queso",
+    "napolitana-de-chocolate"
+  ]
+}

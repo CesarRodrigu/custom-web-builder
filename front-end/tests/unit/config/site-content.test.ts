@@ -9,20 +9,17 @@ import {
   DOCUMENT_EXTENSIONS,
   parseDocument,
 } from "@custom-web-builder/shared/document-format";
+import { contentRelativePath, loadSiteDocuments } from "@/config/content";
 import { describe, expect, it } from "vitest";
 
-const siteDocuments = import.meta.glob<string>("/src/content/site.*", {
-  eager: true,
-  query: "?raw",
-  import: "default",
-});
+const siteDocuments = loadSiteDocuments();
 
 const sitePath = Object.keys(siteDocuments).find((path) =>
   DOCUMENT_EXTENSIONS.some((extension) => path.endsWith(`.${extension}`)),
 );
 
 if (!sitePath) {
-  throw new Error("No site document found in src/content/site.*");
+  throw new Error(`No site document found in ${contentRelativePath("site.*")}`);
 }
 
 const exportedSite = siteMetaSchema.parse(

@@ -1,0 +1,7 @@
+{
+  "$schema": "../schemas/page.schema.json",
+  "id": "envios",
+  "title": "Envíos y recogida",
+  "summary": "Cómo llevamos tu pedido a casa o lo preparas para recoger.",
+  "body": "Repartimos a domicilio en el barrio y en los barrios cercanos de martes a sábado, en la franja de 9:00 a 13:00. Los pedidos recibidos antes de las 18:00 del día anterior salen en la primera franja disponible.\n\nEl reparto no tiene coste a partir de 15 € de compra. Por debajo de ese importe se suma un recargo fijo que se muestra antes de confirmar el pedido.\n\nSi prefieres recogerlo, puedes hacerlo en el local en el horario de apertura. Te avisamos por correo en cuanto el pedido está preparado."
+}

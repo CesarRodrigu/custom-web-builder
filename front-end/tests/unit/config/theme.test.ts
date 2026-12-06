@@ -1,4 +1,9 @@
-import { DARK_THEME_CLASS, THEME_STORAGE_KEY, Theme } from "@/config/theme";
+import {
+  DARK_THEME_CLASS,
+  isTheme,
+  THEME_STORAGE_KEY,
+  Theme,
+} from "@/config/theme";
 import { describe, expect, it } from "vitest";
 
 describe("theme config", () => {
@@ -40,6 +45,20 @@ describe("theme config", () => {
   it("persists the preference under the 'theme' key", () => {
     expect(THEME_STORAGE_KEY).toBe("theme");
   });
+
+  it.each(Object.values(Theme))(
+    "accepts '%s' as a stored preference",
+    (value) => {
+      expect(isTheme(value)).toBe(true);
+    },
+  );
+
+  it.each([null, undefined, "", "sepia", 0])(
+    "rejects %o as a stored preference",
+    (value) => {
+      expect(isTheme(value)).toBe(false);
+    },
+  );
 
   it("toggles the class of the dark preference on the document root", () => {
     expect(DARK_THEME_CLASS).toBe(Theme.Dark);

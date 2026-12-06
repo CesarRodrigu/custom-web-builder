@@ -24,7 +24,7 @@ interface EditorTopBarProps {
 export function EditorTopBar(props: Readonly<EditorTopBarProps>) {
   const { texts, onOpenExport } = props;
   return (
-    <header className="flex items-center justify-between border-b px-4 py-1">
+    <header className="sticky top-0 z-10 flex items-center justify-between border-b bg-background px-4 py-1">
       <SidebarTrigger />
       <div className="flex items-center gap-1">
         <Button type="button" variant="ghost" size="sm" onClick={onOpenExport}>

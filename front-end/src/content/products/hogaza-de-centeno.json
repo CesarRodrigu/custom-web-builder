@@ -1,0 +1,15 @@
+{
+  "$schema": "../schemas/product.schema.json",
+  "sku": "PANADERIA-HOGAZA-DE-CENTENO-001",
+  "name": "Hogaza de centeno",
+  "price": 4.2,
+  "categories": ["Panes", "Panes de masa madre"],
+  "shortDescription": "Hogaza integral de centeno con corteza firme.",
+  "longDescription": "Harina de centeno integral, agua, sal y masa madre. Fermentación de dieciocho horas.",
+  "stock": 14,
+  "mainImage": "https://placehold.co/1120x840/78350f/fffbeb/webp?text=Hogaza+de+centeno",
+  "images": [
+    "https://placehold.co/1120x840/78350f/fffbeb/webp?text=Hogaza+de+centeno",
+    "https://placehold.co/1800x1350/fce7f3/9d174d/webp?text=Hogaza+de+centeno+-+detalle"
+  ]
+}
