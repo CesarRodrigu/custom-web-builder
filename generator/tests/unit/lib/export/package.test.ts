@@ -634,3 +634,46 @@ describe("buildPageDocuments", () => {
     }
   });
 });
+
+describe("buildSiteFileMap with uploaded images", () => {
+  const png = "data:image/png;base64,QUJD";
+
+  it("writes the image file and rewrites its references in the document", () => {
+    const files = buildSiteFileMap(
+      siteConfigWith({
+        products: [
+          normalizedProductWith({
+            name: "Tarta de manzana",
+            mainImage: png,
+            images: [png],
+          }),
+        ],
+      }),
+    );
+    const path = "images/products/tarta-de-manzana-1.png";
+    const document = readDocument(files, "products/tarta-de-manzana.json");
+
+    expect(files[path]).toBe(png);
+    expect(document.mainImage).toBe(path);
+    expect(document.images).toEqual([path]);
+  });
+
+  it("adds an uploaded main image to the gallery it was not part of", () => {
+    const files = buildSiteFileMap(
+      siteConfigWith({
+        products: [
+          normalizedProductWith({
+            name: "Croissant",
+            mainImage: png,
+            images: [],
+          }),
+        ],
+      }),
+    );
+    const path = "images/products/croissant-1.png";
+    const document = readDocument(files, "products/croissant.json");
+
+    expect(document.images).toEqual([path]);
+    expect(JSON.stringify(document)).not.toContain("data:image/");
+  });
+});

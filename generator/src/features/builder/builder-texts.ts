@@ -146,7 +146,7 @@ export interface BuilderTexts {
   productStatusNotForSale: string;
   /** Helper text shown under the product status selector. */
   productStatusHint: string;
-  /** Label of the product gallery input. */
+  /** Label of the single product image field. */
   productImagesLabel: string;
   /** Placeholder of the product gallery input. */
   productImagesPlaceholder: string;
@@ -158,12 +158,24 @@ export interface BuilderTexts {
   productPricePlaceholder: string;
   /** Helper text shown under the product price input. */
   productPriceHint: string;
-  /** Label of the product main image input. */
+  /** Accessible name of the group that chooses the main image. */
   productMainImageLabel: string;
-  /** Placeholder of the product main image input. */
-  productMainImagePlaceholder: string;
-  /** Helper text shown under the product main image input. */
-  productMainImageHint: string;
+  /** Label of the file input that uploads product images. */
+  imageUploadLabel: string;
+  /** Label of the input that adds an image from a path or URL. */
+  imageReferenceLabel: string;
+  /** Label of the button that adds a pasted image reference. */
+  imageAddLabel: string;
+  /** Accessible name base of the control that marks an image as main. */
+  imageSelectMainLabel: string;
+  /** Badge shown on the image currently marked as main. */
+  imageMainBadge: string;
+  /** Accessible name of the action that removes one image. */
+  imageRemoveLabel: string;
+  /** Message shown when the picked file is not a supported image. */
+  imageTypeError: string;
+  /** Message shown when the picked file is too large. */
+  imageSizeError: string;
   /** Heading of the export section. */
   exportSection: string;
   /** Label of the export format selector. */
@@ -174,6 +186,10 @@ export interface BuilderTexts {
   exportDisabledHint: string;
   /** Localized label of every export format, keyed by its format id. */
   exportFormatLabels: Readonly<Record<string, string>>;
+  /** Title of the message shown when the draft cannot be stored. */
+  draftStorageError: string;
+  /** Hint explaining how to free space so the draft survives a reload again. */
+  draftStorageErrorHint: string;
   /** Message for any empty required field. */
   errorRequired: string;
   /** Message for a malformed contact email. */

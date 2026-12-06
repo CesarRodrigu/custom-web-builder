@@ -2,7 +2,10 @@ import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import JSZip from "jszip";
 
-import { waitForEditorHydration } from "@tests/e2e/helpers";
+import {
+  waitForEditorHydration,
+  waitForStoredSiteName,
+} from "@tests/e2e/helpers";
 
 test.describe("configuration editor in Spanish", () => {
   test("validates in real time and exports the configuration package", async ({
@@ -434,9 +437,13 @@ test.describe("configuration editor in Spanish", () => {
     await page.getByRole("combobox", { name: "Estado" }).click();
     await page.getByRole("option", { name: "Recomendado" }).click();
     await page
-      .getByLabel("Galería de imágenes")
-      .fill("/images/tarta-1.jpg\n/images/tarta-2.jpg");
-    await page.getByLabel("Imagen principal").fill("/images/tarta-1.jpg");
+      .getByLabel("Añadir imagen desde una ruta o URL")
+      .fill("/images/tarta-1.jpg");
+    await page.getByRole("button", { name: "Añadir", exact: true }).click();
+    await page
+      .getByLabel("Añadir imagen desde una ruta o URL")
+      .fill("/images/tarta-2.jpg");
+    await page.getByRole("button", { name: "Añadir", exact: true }).click();
 
     await page.getByRole("button", { name: "Exportar", exact: true }).click();
     const downloadPromise = page.waitForEvent("download");
@@ -464,6 +471,67 @@ test.describe("configuration editor in Spanish", () => {
     });
   });
 
+  test("exports a picked image as a file of the package", async ({ page }) => {
+    await page.goto("/es/");
+    await waitForEditorHydration(page);
+
+    await page.getByLabel("Nombre del sitio").fill("Panadería María");
+    await page.getByRole("button", { name: "Añadir producto" }).click();
+    await page.getByLabel("Nombre del producto").fill("Tarta de manzana");
+    await page.getByLabel("Precio").fill("19,99");
+    await page.getByLabel("Descripción corta").fill("Texto breve");
+    await page.getByLabel("Subir imágenes").setInputFiles([
+      {
+        name: "tarta.png",
+        mimeType: "image/png",
+        buffer: Buffer.from(
+          "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==",
+          "base64",
+        ),
+      },
+      {
+        name: "tarta.svg",
+        mimeType: "image/svg+xml",
+        buffer: Buffer.from(
+          '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><rect width="1" height="1" fill="red"/></svg>',
+        ),
+      },
+    ]);
+    await expect(page.getByRole("radio")).toHaveCount(2);
+    await expect(page.getByRole("radio").first()).toBeChecked();
+
+    await page.locator('label:has(input[type="radio"])').nth(1).click();
+    await expect(page.getByRole("radio").nth(1)).toBeChecked();
+
+    await page.getByRole("button", { name: "Exportar", exact: true }).click();
+    const downloadPromise = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Descargar configuración" }).click();
+    const download = await downloadPromise;
+    const packageZip = await JSZip.loadAsync(
+      readFileSync(await download.path()),
+    );
+    const productDocument = await packageZip
+      .file("products/tarta-de-manzana.json")
+      ?.async("string");
+    const document = JSON.parse(productDocument ?? "") as {
+      mainImage: string;
+      images: string[];
+    };
+
+    expect(document.images).toHaveLength(2);
+    expect(document.images).toContain(document.mainImage);
+    expect(document.mainImage).toMatch(
+      /^images\/products\/tarta-de-manzana-\d+\.svg$/,
+    );
+    expect(document.images.some((path) => /\.(?:webp|png)$/.test(path))).toBe(
+      true,
+    );
+    for (const path of document.images) {
+      const bytes = await packageZip.file(path)?.async("uint8array");
+      expect(bytes?.byteLength).toBeGreaterThan(0);
+    }
+  });
+
   test("keeps the draft across a page reload", async ({ page }) => {
     await page.goto("/es/");
     await waitForEditorHydration(page);
@@ -476,6 +544,7 @@ test.describe("configuration editor in Spanish", () => {
     await page.getByLabel("Nombre del producto").fill("Tarta de manzana");
     await page.getByLabel("Precio").fill("19,99");
 
+    await waitForStoredSiteName(page, "Panadería María");
     await page.reload();
     await waitForEditorHydration(page);
 
@@ -494,6 +563,21 @@ test.describe("configuration editor in Spanish", () => {
       "Tarta de manzana",
     );
     await expect(page.getByLabel("Precio")).toHaveValue("19,99");
+  });
+
+  test("warns when the browser cannot store the draft", async ({ page }) => {
+    await page.addInitScript(() => {
+      IDBObjectStore.prototype.put = () => {
+        throw new Error("quota exceeded");
+      };
+    });
+    await page.goto("/es/");
+    await waitForEditorHydration(page);
+
+    await expect(page.getByText("El borrador ya no se guarda")).toBeVisible();
+    await expect(
+      page.getByText(/El navegador no ha podido guardarlo/),
+    ).toBeVisible();
   });
 
   test("removes a product only after the user confirms it", async ({
@@ -530,8 +614,6 @@ test.describe("configuration editor in Spanish", () => {
     await page.goto("/es/");
     await waitForEditorHydration(page);
 
-    // Three unnamed products take the fallback file names product-1,
-    // product-2 and product-3, each keyed by its own incremental id.
     await page.getByRole("button", { name: "Añadir producto" }).click();
     await page.getByLabel("Precio").fill("5");
     await page.getByRole("button", { name: "Añadir producto" }).click();
@@ -552,14 +634,11 @@ test.describe("configuration editor in Spanish", () => {
     await expect(page.getByText("¿Eliminar este producto?")).toBeVisible();
     await page.getByRole("button", { name: "Eliminar producto" }).click();
 
-    // The dialog closes and neither remaining row inherits the deleted
-    // product-1: their file names keep the ids they were created with.
     await expect(page.getByText("¿Eliminar este producto?")).toBeHidden();
     await expect(firstRow).toHaveCount(0);
     await expect(secondRow).toBeVisible();
     await expect(thirdRow).toBeVisible();
 
-    // The heading of a remaining product shows its own id, not its position.
     await secondRow.click();
     await expect(
       page.getByRole("heading", { name: "Producto 2" }),
@@ -626,8 +705,6 @@ test.describe("configuration editor in Spanish", () => {
       "PANADERIA-PAN-001",
     );
 
-    // A manual code takes precedence: the automatic code of the first
-    // product moves to the next free sequence instead of colliding with it.
     await page.getByLabel("Código (SKU)").fill("panaderia-tarta-001");
     await expect(page.getByLabel("Código (SKU)")).toHaveValue(
       "PANADERIA-TARTA-001",
@@ -637,13 +714,11 @@ test.describe("configuration editor in Spanish", () => {
       "PANADERIA-TARTA-002",
     );
 
-    // Two manual codes that match are reported and block the export.
     await page.getByLabel("Código (SKU)").fill("panaderia-tarta-001");
     await expect(
       page.getByText("Otro producto del catálogo ya usa este código."),
     ).toBeVisible();
 
-    // The inline action restores generation and frees the taken code.
     await page.getByRole("button", { name: "Generar código" }).click();
     await expect(page.getByLabel("Código (SKU)")).toHaveValue(
       "PANADERIA-TARTA-002",

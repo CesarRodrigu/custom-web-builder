@@ -249,4 +249,41 @@ test.describe("navigation at a narrow viewport", () => {
     await expect(button).toHaveAttribute("aria-expanded", "false");
     await expect(button).toBeFocused();
   });
+
+  test("opens the panel on the inline-end side", async ({ page }) => {
+    await page.goto("/es/");
+
+    const header = page.getByRole("banner");
+    const button = header.getByRole("button", { name: "Menú" });
+    const panel = page.locator("#site-menu");
+
+    await page.waitForFunction(() =>
+      Boolean(
+        document.querySelector(
+          "astro-island[component-url*='SiteNav']:not([ssr])",
+        ),
+      ),
+    );
+    await button.click();
+    await expect(panel).toBeVisible();
+
+    const buttonBox = await button.boundingBox();
+    const panelBox = await panel.boundingBox();
+    expect(buttonBox).not.toBeNull();
+    expect(panelBox).not.toBeNull();
+
+    const viewport = page.viewportSize();
+    const pagePadding = await page.evaluate(() =>
+      Number.parseFloat(getComputedStyle(document.documentElement).fontSize),
+    );
+    expect(viewport).not.toBeNull();
+    expect(panelBox!.y).toBeGreaterThanOrEqual(
+      buttonBox!.y + buttonBox!.height,
+    );
+    expect(panelBox!.x).toBeGreaterThan(0);
+    expect(panelBox!.x + panelBox!.width).toBeCloseTo(
+      viewport!.width - pagePadding,
+      0,
+    );
+  });
 });

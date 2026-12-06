@@ -9,6 +9,8 @@
  *
  * The collapsed menu is a native popover opened declaratively by its button, so
  * the keyboard, the light dismiss and the Escape key come from the platform.
+ * Its panel is anchored below the button and aligned to the viewport's
+ * inline-end, so a narrow screen never pins it to the wrong edge.
  */
 import {
   NavigationMenu,
@@ -152,7 +154,6 @@ function useOverflowCollapse(): {
     if (collapsed) return;
     const row = getHeaderRow(navRef);
     const inline = inlineMenu();
-    // A zero width means the breakpoint is already showing the popover menu.
     if (!row || !inline || inline.offsetWidth === 0) return;
     if (overflows(row, inline)) setCollapsed(true);
   }, [collapsed]);
@@ -167,8 +168,6 @@ function useOverflowCollapse(): {
       const grew = width > lastWidth;
       lastWidth = width;
       if (collapsed) {
-        // Measuring needs the inline menu laid out, so it is shown again before
-        // the next paint and kept only if it now fits.
         if (grew) setCollapsed(false);
       } else if (inline.offsetWidth > 0 && overflows(row, inline)) {
         setCollapsed(true);
@@ -522,7 +521,7 @@ export default function SiteNav(props: Readonly<SiteNavProps>) {
           id={MENU_PANEL_ID}
           popover="auto"
           className={cn(
-            "fixed inset-x-0 top-[4.5rem] right-[max(1rem,env(safe-area-inset-right))] w-[min(20rem,calc(100dvw-2rem))] h-[calc(100dvh-7rem)] m-0 mt-[0.5rem] p-[0.375rem] overflow-auto overscroll-contain border border-[var(--border)] rounded-[var(--radius-lg)] bg-[var(--popover)] text-[var(--popover-foreground)] shadow-[0_18px_40px_-24px_oclch(0_0_0_45%)] flex-col",
+            "site-menu-panel p-1.5 overflow-auto overscroll-contain border border-border rounded-lg bg-popover text-popover-foreground shadow-[0_18px_40px_-24px_oklch(0_0_0/45%)] flex-col",
             panelOpen ? "flex" : "hidden",
           )}
         >

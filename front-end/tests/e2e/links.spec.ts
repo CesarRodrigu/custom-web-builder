@@ -9,7 +9,6 @@ test.describe("generated site links", () => {
     const result = await checker.check({
       path: baseURL as string,
       recurse: true,
-      // The preview server drops connections above a few dozen parallel requests.
       concurrency: 10,
       checkFragments: true,
       checkCss: true,

@@ -67,17 +67,23 @@ const categories: CatalogCategory[] = [
 const collectionProductEntries = [
   {
     id: "panes/baguette",
+    digest: "baguette-digest",
     data: {
       ...baguette,
       categories: [{ collection: "categories", id: "panes" }],
     },
   },
-  { id: "pasteles/tarta-de-manzana", data: { ...tart, categories: [] } },
+  {
+    id: "pasteles/tarta-de-manzana",
+    digest: "tarta-digest",
+    data: { ...tart, categories: [] },
+  },
 ];
 
 const collectionCategoryEntries = [
   {
     id: "panes",
+    digest: "panes-digest",
     data: {
       id: "panes",
       name: "Panes",
@@ -85,6 +91,24 @@ const collectionCategoryEntries = [
     },
   },
 ];
+
+/**
+ * Adds the cache key taken from the matching mocked collection entry.
+ * @param item Expected item, with the id used to identify the collection entry.
+ * @param entries Mocked collection entries read by the loader under test.
+ * @returns Expected item including the cache key added by the loader.
+ * @throws {Error} When no mocked entry matches the item id.
+ */
+function withCacheKey<T extends { id: string }>(
+  item: T,
+  entries: readonly { id: string; digest: string }[],
+): T & { cacheKey: string } {
+  const entry = entries.find((candidate) => candidate.id === item.id);
+  if (!entry) {
+    throw new Error(`No collection entry for ${item.id}`);
+  }
+  return { ...item, cacheKey: entry.digest };
+}
 
 const categoryNames: Record<string, string> = {
   panes: "Panes",
@@ -122,14 +146,22 @@ beforeEach(() => {
 
 describe("loadProducts", () => {
   it("reads products with their category names", async () => {
-    expect(await loadProducts()).toEqual(products);
+    expect(await loadProducts()).toEqual(
+      products.map((product) =>
+        withCacheKey(product, collectionProductEntries),
+      ),
+    );
     expect(mocks.getCollection).toHaveBeenCalledWith("products");
   });
 });
 
 describe("loadCategories", () => {
   it("reads categories with their referenced products", async () => {
-    expect(await loadCategories()).toEqual(categories);
+    expect(await loadCategories()).toEqual(
+      categories.map((category) =>
+        withCacheKey(category, collectionCategoryEntries),
+      ),
+    );
     expect(mocks.getCollection).toHaveBeenCalledWith("categories");
   });
 
@@ -137,7 +169,10 @@ describe("loadCategories", () => {
     mocks.getEntries.mockResolvedValueOnce([undefined]);
 
     expect(await loadCategories()).toEqual([
-      { id: "panes", name: "Panes", path: "panes", products: [] },
+      withCacheKey(
+        { id: "panes", name: "Panes", path: "panes", products: [] },
+        collectionCategoryEntries,
+      ),
     ]);
   });
 });
@@ -237,6 +272,7 @@ describe("getCategoryStaticPaths", () => {
         props: {
           category: expect.objectContaining({ id: "panes", name: "Panes" }),
         },
+        cacheKey: collectionCategoryEntries[0].digest,
       },
     ]);
   });

@@ -133,3 +133,20 @@
     @apply font-sans;
   }
 }
+
+@layer components {
+  /* Collapsed nav panel: below its trigger and aligned to the inline-end edge. */
+  .site-menu-panel {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    /* Browsers without anchor positioning keep the offset from the header. */
+    inset-block-start: 4.5rem;
+    inset-block-start: anchor(--site-menu-button bottom);
+    inset-inline-end: max(1rem, env(safe-area-inset-right));
+    inline-size: min(20rem, calc(100dvw - 2rem));
+    max-inline-size: calc(100dvw - 2rem);
+    block-size: calc(100dvh - 7rem);
+    margin-block-start: 0.5rem;
+  }
+}

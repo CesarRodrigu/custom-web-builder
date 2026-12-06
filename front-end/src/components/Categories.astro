@@ -25,6 +25,7 @@ import {
   sortCategoriesByName,
   type CatalogCategory,
 } from "@/lib/category";
+import { resolveImageSrc } from "@/lib/images";
 import { transitionName } from "@/lib/transition";
 import { getRelativeLocaleUrl } from "astro:i18n";
 
@@ -118,7 +119,7 @@ const breadcrumbItems = [
                 <Card className="h-full" data-testid="category-card">
                   {cover ? (
                     <img
-                      src={cover}
+                      src={resolveImageSrc(cover)}
                       alt=""
                       loading="lazy"
                       class="aspect-3/2 w-full object-cover"

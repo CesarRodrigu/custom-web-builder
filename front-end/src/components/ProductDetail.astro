@@ -21,6 +21,7 @@ import {
   type CatalogProduct,
   type ProductCategoryLink,
 } from "@/lib/catalog";
+import { resolveImageSrc } from "@/lib/images";
 import { transitionName } from "@/lib/transition";
 import { getRelativeLocaleUrl } from "astro:i18n";
 
@@ -51,7 +52,7 @@ const { texts, product, categories } = Astro.props;
 const locale = Astro.currentLocale ?? defaultLocale;
 const homeHref = getRelativeLocaleUrl(locale, "/");
 const productsHref = getRelativeLocaleUrl(locale, "/products");
-const images = getProductImages(product);
+const images = getProductImages(product).map(resolveImageSrc);
 const galleryTransitionName = transitionName(
   PRODUCT_IMAGE_TRANSITION,
   product.id,

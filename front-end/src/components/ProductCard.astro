@@ -25,6 +25,7 @@ import {
   toCategoryLabel,
   type CatalogProduct,
 } from "@/lib/catalog";
+import { resolveImageSrc } from "@/lib/images";
 import { transitionName } from "@/lib/transition";
 import { getRelativeLocaleUrl } from "astro:i18n";
 
@@ -54,7 +55,7 @@ const detailHref = getRelativeLocaleUrl(locale, `/products/${product.id}`);
   <Card className="h-full" data-testid="product-card">
     {image ? (
       <img
-        src={image}
+        src={resolveImageSrc(image)}
         alt={product.name}
         loading="lazy"
         transition:name={transitionName(PRODUCT_IMAGE_TRANSITION, product.id)}

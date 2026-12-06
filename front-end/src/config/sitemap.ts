@@ -9,10 +9,9 @@ import { extname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { SitemapItem } from "@astrojs/sitemap";
 import { DOCUMENT_EXTENSIONS } from "@custom-web-builder/shared/document-format";
+import { contentRootUrl } from "@/config/content";
 
-const PRODUCTS_DIRECTORY = fileURLToPath(
-  new URL("../content/products", import.meta.url),
-);
+const PRODUCTS_DIRECTORY = fileURLToPath(new URL("products", contentRootUrl));
 
 const ACCEPTED_EXTENSIONS = new Set(
   DOCUMENT_EXTENSIONS.map((extension) => `.${extension}`),

@@ -19,9 +19,9 @@ import {
 } from "@custom-web-builder/shared/catalog-schema";
 import { DOCUMENT_EXTENSIONS_GLOB } from "@custom-web-builder/shared/document-format";
 import { toSlug } from "@custom-web-builder/shared/web-metadata";
+import { contentPath } from "@/config/content";
 
 const PATTERN = `**/*.${DOCUMENT_EXTENSIONS_GLOB}`;
-const BASE_PATH = "./src/content";
 
 const categoryReference = reference("categories");
 const productReference = reference("products");
@@ -29,7 +29,7 @@ const productReference = reference("products");
 const products = defineCollection({
   loader: glob({
     pattern: PATTERN,
-    base: BASE_PATH + "/products",
+    base: contentPath("products"),
   }),
   schema: productSchema.transform((product) => ({
     ...product,
@@ -42,7 +42,7 @@ const products = defineCollection({
 const categories = defineCollection({
   loader: glob({
     pattern: PATTERN,
-    base: BASE_PATH + "/categories",
+    base: contentPath("categories"),
     generateId: ({ data }) => data.id as string,
   }),
   schema: categorySchema.extend({
@@ -53,7 +53,7 @@ const categories = defineCollection({
 const pages = defineCollection({
   loader: glob({
     pattern: PATTERN,
-    base: BASE_PATH + "/pages",
+    base: contentPath("pages"),
     generateId: ({ data }) => data.id as string,
   }),
   schema: pageSchema,

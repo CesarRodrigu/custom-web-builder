@@ -237,8 +237,6 @@ export function buildFileTree(draft: SiteConfigDraft): FileTreeNode[] {
       categoryIndex === undefined ? {} : { categoryIndex },
     );
   });
-  // A category with a blank name is invalid and never reaches the export, but
-  // the preview still needs a row for it so the user can see and fix the error.
   draft.categories.forEach((category, index) => {
     if (category.name.trim() !== "" || represented.has(index)) return;
     const fileName = `category-${index + 1}.${defaultExportFormat.fileExtension}`;

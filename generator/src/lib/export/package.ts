@@ -11,8 +11,11 @@
  * document per distinct category under `categories/` and one document per
  * content page under `pages/`. Every generated document carries a stable unique
  * id, so the front-end can use it as the collection entry id instead of deriving
- * one from the file name. This module builds the tree as a path/content map,
- * independent of how it is later delivered to the user.
+ * one from the file name. Uploaded images travel as data URLs in the draft and
+ * are written as files under `images/products/`, with every document reference
+ * rewritten to that package path. This module builds the tree as a path/content
+ * map, independent of how it is later delivered to the user: text entries hold
+ * serialized documents, image entries hold base64 data URLs.
  */
 import { categoryPaths } from "@custom-web-builder/shared/catalog-schema";
 import { toSlug } from "@custom-web-builder/shared/web-metadata";
@@ -20,6 +23,11 @@ import {
   defaultExportFormat,
   type ExportFormat,
 } from "@/lib/export/formats/format";
+import {
+  collectImageAssets,
+  toPackageImageReference,
+  type ImageAssets,
+} from "@/lib/export/images";
 import {
   categoryJsonSchema,
   optionalField,
@@ -78,12 +86,25 @@ export const DOCUMENT_SCHEMA_FILES = {
 
 /**
  * Splits a product into the fields its own file contains, keeping the flat
- * category names and dropping the optional fields that are blank. The SKU, the
- * main image and the gallery are always written.
+ * category names and dropping the optional fields that are blank. Uploaded
+ * images are replaced by their package paths, and an uploaded main image is
+ * added to the gallery so the written document satisfies the product schema.
  * @param product Normalized product.
+ * @param references Uploaded image references of the whole configuration.
  * @returns The JSON-ready content of the product file.
  */
-function toProductDocument(product: Product): Product {
+function toProductDocument(
+  product: Product,
+  references: ImageAssets["references"],
+): Product {
+  const mainImage = toPackageImageReference(product.mainImage, references);
+  const gallery = product.images.map((image) =>
+    toPackageImageReference(image, references),
+  );
+  const images =
+    mainImage !== "" && !gallery.includes(mainImage)
+      ? [mainImage, ...gallery]
+      : gallery;
   return {
     sku: product.sku,
     name: product.name,
@@ -93,8 +114,8 @@ function toProductDocument(product: Product): Product {
     ...optionalField("longDescription", product.longDescription),
     ...(product.stock === undefined ? {} : { stock: product.stock }),
     ...(product.status === undefined ? {} : { status: product.status }),
-    mainImage: product.mainImage,
-    images: product.images,
+    mainImage,
+    images,
   };
 }
 
@@ -365,6 +386,7 @@ export function buildSiteFileMap(
   config: SiteConfig,
   format: ExportFormat = defaultExportFormat,
 ): Record<string, string> {
+  const imageAssets = collectImageAssets(config);
   const siteFile = `site.${format.fileExtension}`;
   const files: Record<string, string> = {
     [siteFile]: format.serialize(
@@ -380,7 +402,7 @@ export function buildSiteFileMap(
     const path = toProductPath(product, index + 1, format);
     files[path] = format.serialize(
       withSchemaReference(
-        toProductDocument(product),
+        toProductDocument(product, imageAssets.references),
         path,
         DOCUMENT_SCHEMA_FILES.product,
       ),
@@ -416,5 +438,6 @@ export function buildSiteFileMap(
     2,
   );
   files[DOCUMENT_SCHEMA_FILES.page] = JSON.stringify(pageJsonSchema(), null, 2);
+  Object.assign(files, imageAssets.files);
   return files;
 }

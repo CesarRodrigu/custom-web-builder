@@ -227,9 +227,10 @@ export async function getCategoryStaticPaths(): Promise<GetStaticPathsResult> {
 }
 
 /** Content page ready to render, with the collection entry id as its route id. */
-export type SitePage = Pick<PageDocument, "title" | "summary" | "body"> & Cacheable & {
-  id: string;
-};
+export type SitePage = Pick<PageDocument, "title" | "summary" | "body"> &
+  Cacheable & {
+    id: string;
+  };
 type CacheableSitePage = SitePage & Cacheable;
 
 /**

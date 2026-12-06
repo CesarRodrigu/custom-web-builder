@@ -19,8 +19,6 @@ import {
   renameCategoryInProducts,
   renameCategoryParentReferences,
   toFolderPath,
-  toImageListInput,
-  toImageListValue,
   toStockInput,
   toStockValue,
   toStatusValue,
@@ -414,7 +412,6 @@ describe("product editor values", () => {
       LongDescription: "longDescription",
       Stock: "stock",
       Status: "status",
-      Images: "images",
     });
   });
 
@@ -445,21 +442,6 @@ describe("product editor values", () => {
     { value: "unknown", expected: undefined },
   ])("reads the status option $value as $expected", ({ value, expected }) => {
     expect(toStatusValue(value)).toBe(expected);
-  });
-
-  it("round trips the gallery through one reference per line", () => {
-    const images = ["/images/a.jpg", "https://example.com/b.jpg"];
-    expect(toImageListInput(images)).toBe(
-      "/images/a.jpg\nhttps://example.com/b.jpg",
-    );
-    expect(
-      toImageListValue("  /images/a.jpg  \n\nhttps://example.com/b.jpg "),
-    ).toEqual(images);
-  });
-
-  it("reads an empty gallery as an empty list", () => {
-    expect(toImageListInput(undefined)).toBe("");
-    expect(toImageListValue("  \n  ")).toEqual([]);
   });
 });
 

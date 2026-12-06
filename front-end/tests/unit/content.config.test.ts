@@ -1,3 +1,4 @@
+import { contentPath } from "@/config/content";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("astro:content", async () => {
@@ -46,7 +47,7 @@ describe("content collections", () => {
   it("loads product documents from the exported folder", () => {
     expect(testCollections.products.loader).toEqual({
       pattern: "**/*.{json,yaml,yml}",
-      base: "./src/content/products",
+      base: contentPath("products"),
     });
   });
 
@@ -72,7 +73,7 @@ describe("content collections", () => {
   it("loads category documents from the exported folder", () => {
     expect(testCollections.categories.loader).toMatchObject({
       pattern: "**/*.{json,yaml,yml}",
-      base: "./src/content/categories",
+      base: contentPath("categories"),
     });
     expect(testCollections.categories.loader.generateId).toBeTypeOf("function");
   });
@@ -102,7 +103,7 @@ describe("content collections", () => {
   it("loads content page documents from the exported folder", () => {
     expect(testCollections.pages.loader).toMatchObject({
       pattern: "**/*.{json,yaml,yml}",
-      base: "./src/content/pages",
+      base: contentPath("pages"),
     });
     expect(testCollections.pages.loader.generateId).toBeTypeOf("function");
   });

@@ -1,5 +1,5 @@
 /**
- * Sample catalog loaded from the exported package in `src/content`.
+ * Sample catalog loaded from the exported package.
  *
  * The e2e specs derive every content expectation from these documents, so
  * replacing the committed sample changes what the site must render without
@@ -22,11 +22,10 @@ import {
 } from "@custom-web-builder/shared/document-format";
 import { toSlug } from "@custom-web-builder/shared/web-metadata";
 import { featuredProductCount, productsPageSize } from "@/config/catalog";
+import { contentRelativePath, contentRootUrl } from "@/config/content";
 import { formatPrice } from "@/lib/catalog";
 
-const CONTENT_ROOT = fileURLToPath(
-  new URL("../../src/content", import.meta.url),
-);
+const CONTENT_ROOT = fileURLToPath(contentRootUrl);
 
 /** Product document with the collection entry id used by its detail URL. */
 export interface SampleProduct extends Product {
@@ -36,7 +35,7 @@ export interface SampleProduct extends Product {
 
 /**
  * Lists the exported documents of one collection in a stable order.
- * @param folder Collection folder inside `src/content`.
+ * @param folder Collection folder inside the exported package.
  * @returns Paths relative to that folder.
  */
 function listDocuments(folder: string): string[] {
@@ -49,7 +48,7 @@ function listDocuments(folder: string): string[] {
 
 /**
  * Reads and parses one exported document.
- * @param path Path relative to `src/content`, whose extension selects the format.
+ * @param path Path relative to the package root, whose extension selects the format.
  * @returns Parsed document.
  */
 function readDocument<T>(path: string): T {
@@ -67,7 +66,7 @@ export const site: SiteMeta = (() => {
     ),
   );
   if (!file) {
-    throw new Error("No site document found in src/content");
+    throw new Error(`No site document found in ${contentRelativePath()}`);
   }
   return readDocument<SiteMeta>(file);
 })();

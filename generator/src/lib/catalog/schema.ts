@@ -18,11 +18,14 @@ import {
   type ProductDraft,
   type SiteConfigDraft,
   type SiteConfigValidation,
+  type CategoryDraft,
 } from "@custom-web-builder/shared/catalog-schema";
-import type { CategoryDraft } from "@custom-web-builder/shared/catalog-schema";
 
 export {
+  DATA_IMAGE_URL_PATTERN,
+  IMAGE_MIME_TYPES,
   IMAGE_URL_PATTERN,
+  PACKAGE_IMAGE_PATH_PATTERN,
   PRICE_PATTERN,
   PageTextField,
   ProductStatus,
@@ -40,8 +43,11 @@ export {
   SKU_PATTERN,
   isValidSku,
   toValidationCode,
+  isDataImageUrl,
   isEmptyOr,
   isFilled,
+  isPackageImagePath,
+  isSupportedImageMimeType,
   isValidCategoryName,
   isValidFolderPath,
   matches,
@@ -86,8 +92,6 @@ export const ProductEditorField = {
   Stock: "stock",
   /** Highlight or availability status. */
   Status: "status",
-  /** Gallery image references, one per line in the editor. */
-  Images: "images",
 } as const satisfies Record<string, keyof ProductDraft>;
 
 /** Product field the editor edits with one control. */
@@ -545,30 +549,6 @@ export function toStockValue(value: string): number | undefined {
  */
 export function toStatusValue(value: string): ProductStatus | undefined {
   return Object.values(ProductStatus).find((status) => status === value);
-}
-
-/**
- * Joins the gallery image references into the text of the images input.
- * @param images Image references held by the draft, in gallery order.
- * @returns One reference per line.
- */
-export function toImageListInput(
-  images: readonly string[] | undefined,
-): string {
-  return (images ?? []).join("\n");
-}
-
-/**
- * Splits the text of the images input into gallery references, dropping blank
- * lines and trimming the ones that remain.
- * @param value Raw text typed in the images input.
- * @returns Image references in gallery order.
- */
-export function toImageListValue(value: string): string[] {
-  return value
-    .split(/\r?\n/)
-    .map((image) => image.trim())
-    .filter(Boolean);
 }
 
 /**

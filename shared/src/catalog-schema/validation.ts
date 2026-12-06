@@ -13,6 +13,66 @@ export const PRICE_PATTERN = /^\d+(?:[.,]\d{1,2})?$/;
 export const IMAGE_URL_PATTERN = /^https?:\/\/\S+$/;
 
 /**
+ * Image types the editor accepts from a file picker and the exporter can write.
+ * The same list builds the `accept` attribute and the package file extension.
+ */
+export const IMAGE_MIME_TYPES = {
+  /** Portable Network Graphics. */
+  Png: "image/png",
+  /** Joint Photographic Experts Group. */
+  Jpeg: "image/jpeg",
+  /** Web Picture. */
+  Webp: "image/webp",
+  /** Graphics Interchange Format. */
+  Gif: "image/gif",
+  /** AV1 Image File Format. */
+  Avif: "image/avif",
+  /** Scalable Vector Graphics. */
+  Svg: "image/svg+xml",
+} as const;
+
+/** Image type accepted by the editor and the exporter. */
+export type ImageMimeType =
+  (typeof IMAGE_MIME_TYPES)[keyof typeof IMAGE_MIME_TYPES];
+
+/**
+ * Reports whether a MIME type is one of the supported image types.
+ * @param value MIME type reported by the browser for a picked file.
+ * @returns True when the type can be stored and exported.
+ */
+export function isSupportedImageMimeType(
+  value: string,
+): value is ImageMimeType {
+  return Object.values(IMAGE_MIME_TYPES).some((type) => type === value);
+}
+
+/** Pattern of a supported image embedded in the draft as a base64 data URL. */
+export const DATA_IMAGE_URL_PATTERN =
+  /^data:image\/(?:png|jpeg|webp|gif|avif|svg\+xml);base64,[A-Za-z0-9+/]+={0,2}$/;
+
+/** Pattern of an image path inside the exported package. */
+export const PACKAGE_IMAGE_PATH_PATTERN =
+  /^images\/products\/[a-z0-9]+(?:-[a-z0-9]+)*\.(?:png|jpg|webp|gif|svg|avif)$/;
+
+/**
+ * Reports whether a reference is an image embedded in the draft.
+ * @param value Raw image reference.
+ * @returns True when the reference is a supported base64 image data URL.
+ */
+export function isDataImageUrl(value: string): boolean {
+  return DATA_IMAGE_URL_PATTERN.test(value.trim());
+}
+
+/**
+ * Reports whether a reference points at an image shipped in the package.
+ * @param value Raw image reference.
+ * @returns True when the reference is a package image path.
+ */
+export function isPackageImagePath(value: string): boolean {
+  return PACKAGE_IMAGE_PATH_PATTERN.test(value.trim());
+}
+
+/**
  * Pattern of a product SKU: uppercase alphanumeric groups joined by single
  * hyphens. Generated codes follow `<business>-<product>-<sequence>`, and manual
  * codes only have to respect the same shape.

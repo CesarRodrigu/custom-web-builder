@@ -13,7 +13,7 @@
  * `fields/` (`TextField`, `BigTextField` and `CategoryField`), and the texts contract in
  * `BuilderTexts`.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import EditorSidebar from "@/features/builder/layout/EditorSidebar";
 import EditorTopBar from "@/features/builder/layout/EditorTopBar";
 import type { BuilderTexts } from "@/features/builder/builder-texts";
@@ -32,6 +32,7 @@ import ProductSection from "@/features/builder/sections/ProductSection";
 import CategorySection from "@/features/builder/sections/CategorySection";
 import PageSection from "@/features/builder/sections/PageSection";
 import ExportView from "@/features/builder/sections/ExportView";
+import { toast } from "@/components/ui/toast";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import {
   BLANK_PRICE,
@@ -49,7 +50,6 @@ import {
   renameCategoryParentReferences,
   SiteTextField,
   toFolderPath,
-  toImageListValue,
   toPriceValue,
   toSkuValue,
   toStatusValue,
@@ -72,6 +72,7 @@ import {
   type FileTreeNode,
 } from "@/lib/catalog/tree";
 import { getDraftPersistence } from "@/lib/catalog/persistence/draft-persistence";
+import type { ImageSelection } from "@/lib/images/gallery";
 import { toRelativeFolderPath } from "@/lib/export/package";
 
 /** Props of the configuration editor island. */
@@ -108,7 +109,6 @@ function createEmptyDraft(): SiteConfigDraft {
 function createEmptyProduct(id: number, folder: string): ProductDraft {
   return {
     id,
-    // Filled from the site and product names by withAutoSkus before rendering.
     sku: "",
     skuAuto: true,
     name: "",
@@ -206,6 +206,8 @@ export default function ConfigEditor(props: Readonly<ConfigEditorProps>) {
   });
   const [isDraftLoaded, setIsDraftLoaded] = useState(false);
   const [addAttempted, setAddAttempted] = useState(false);
+  /** Whether the user was already told that the draft is not being stored. */
+  const warnedAboutStorage = useRef(false);
 
   /**
    * Applies one draft change and refreshes every automatic SKU afterwards, so
@@ -245,12 +247,31 @@ export default function ConfigEditor(props: Readonly<ConfigEditorProps>) {
 
   /**
    * Persists the whole draft on every change. Runs only after the restore,
-   * so the initial empty draft never overwrites the persisted one.
+   * so the initial empty draft never overwrites the persisted one. A store
+   * that rejects the write — a full quota, once the draft carries uploaded
+   * images — is reported once instead of failing in silence.
    */
   useEffect(() => {
     if (!isDraftLoaded) return;
-    void draftPersistence.save(draft);
-  }, [draft, isDraftLoaded]);
+    void draftPersistence.save(draft).then((stored) => {
+      if (stored) {
+        warnedAboutStorage.current = false;
+        return;
+      }
+      if (warnedAboutStorage.current) return;
+      warnedAboutStorage.current = true;
+      toast.add({
+        type: "error",
+        title: texts.draftStorageError,
+        description: texts.draftStorageErrorHint,
+      });
+    });
+  }, [
+    draft,
+    isDraftLoaded,
+    texts.draftStorageError,
+    texts.draftStorageErrorHint,
+  ]);
 
   const validation = useMemo(() => parseSiteConfig(draft), [draft]);
   const fieldIssues = useMemo(
@@ -363,8 +384,6 @@ export default function ConfigEditor(props: Readonly<ConfigEditorProps>) {
             return { ...product, stock: toStockValue(value) };
           case ProductEditorField.Status:
             return { ...product, status: toStatusValue(value) };
-          case ProductEditorField.Images:
-            return { ...product, images: toImageListValue(value) };
           default:
             return { ...product, [field]: value };
         }
@@ -382,6 +401,28 @@ export default function ConfigEditor(props: Readonly<ConfigEditorProps>) {
       ...current,
       products: current.products.map((product, productIndex) =>
         productIndex === index ? { ...product, categories } : product,
+      ),
+    }));
+  }
+
+  /**
+   * Replaces the gallery and the main image of one product in the draft. The
+   * image field owns both values because a main image must belong to the
+   * gallery.
+   * @param index Position of the product being edited.
+   * @param selection New gallery and chosen main image.
+   */
+  function updateProductImages(index: number, selection: ImageSelection): void {
+    changeDraft((current) => ({
+      ...current,
+      products: current.products.map((product, productIndex) =>
+        productIndex === index
+          ? {
+              ...product,
+              mainImage: selection.mainImage,
+              images: [...selection.images],
+            }
+          : product,
       ),
     }));
   }
@@ -836,6 +877,9 @@ export default function ConfigEditor(props: Readonly<ConfigEditorProps>) {
                 }
                 onCategoriesChange={(categories) =>
                   updateCategories(section.index, categories)
+                }
+                onImagesChange={(selection) =>
+                  updateProductImages(section.index, selection)
                 }
                 onGenerateSku={() => generateSku(section.index)}
                 onRemove={() => removeProduct(section.index)}

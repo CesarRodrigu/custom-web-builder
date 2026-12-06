@@ -2,6 +2,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DOCUMENT_EXTENSIONS } from "@custom-web-builder/shared/document-format";
+import { contentRootUrl } from "@/config/content";
 import { locales } from "@/config/site";
 import {
   buildMarkdownPageUrls,
@@ -10,9 +11,7 @@ import {
 } from "@/config/sitemap";
 import { describe, expect, it } from "vitest";
 
-const productsDirectory = fileURLToPath(
-  new URL("../../../src/content/products", import.meta.url),
-);
+const productsDirectory = fileURLToPath(new URL("products", contentRootUrl));
 const acceptedExtensions = DOCUMENT_EXTENSIONS.map(
   (extension) => `.${extension}`,
 );

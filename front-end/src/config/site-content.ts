@@ -1,9 +1,8 @@
 /**
- * Site metadata of the exported package, loaded from `src/content/site`.
+ * Site metadata of the exported package.
  *
  * Importing the exported document keeps a single source of truth while letting
- * pages and components use the metadata synchronously. Files are read as raw
- * text because Vite only understands JSON as a module, and the shared format
+ * pages and components use the metadata synchronously. The shared format
  * registry decides which extensions are accepted and how each one is parsed.
  */
 import {
@@ -11,19 +10,22 @@ import {
   parseDocument,
 } from "@custom-web-builder/shared/document-format";
 import type { SiteMeta } from "@custom-web-builder/shared/catalog-schema";
+import {
+  contentModulePath,
+  contentRelativePath,
+  loadSiteDocuments,
+} from "@/config/content";
 
-const siteDocuments = import.meta.glob<string>("/src/content/site.*", {
-  eager: true,
-  query: "?raw",
-  import: "default",
-});
+const siteDocuments = loadSiteDocuments();
 
-const sitePath = Object.keys(siteDocuments).find((path) =>
-  DOCUMENT_EXTENSIONS.some((extension) => path.endsWith(`.${extension}`)),
+const sitePath = Object.keys(siteDocuments).find(
+  (path) =>
+    path.startsWith(contentModulePath("site")) &&
+    DOCUMENT_EXTENSIONS.some((extension) => path.endsWith(`.${extension}`)),
 );
 
 if (!sitePath) {
-  throw new Error("No site document found in src/content/site.*");
+  throw new Error(`No site document found in ${contentRelativePath("site.*")}`);
 }
 
 const siteDocument = parseDocument(
