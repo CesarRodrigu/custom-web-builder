@@ -7,17 +7,13 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
 import type { CatalogProduct, ProductCategoryLink } from "@/lib/catalog";
 import { getProductStaticPaths } from "@/lib/content";
 
+import { siteLayoutTextsEn, productTextsEn } from "@/config/translations";
+
 const texts: ProductDetailTexts = {
-  navHome: "Home",
-  navProducts: "Products",
-  navCategories: "Categories",
+  ...siteLayoutTextsEn,
+  ...productTextsEn,
   backToProducts: "Back to products",
   categoryLabel: "Category",
-  statusRecommended: "Recommended",
-  statusNotForSale: "Not for sale",
-  stockLabel: "In stock",
-  footerContact: "Contact",
-  footerRights: "All rights reserved.",
 };
 
 export const getStaticPaths = getProductStaticPaths;

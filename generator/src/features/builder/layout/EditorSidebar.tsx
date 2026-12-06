@@ -2,9 +2,9 @@
  * Sidebar of the configuration editor: the site name header and the
  * configuration package rendered as a collapsible file tree, mirroring what
  * the ZIP export contains and jumping to the page behind each file row. The
- * products folder carries the add product and add folder actions, every user
- * folder can get a subfolder or be deleted, and product files can be dragged
- * onto a folder to move them.
+ * products folder carries the add product and add folder actions, the categories
+ * and pages folders carry their own add actions, and product files can be
+ * dragged onto a folder to move them.
  */
 import { PackageOpen } from "lucide-react";
 import TreeViewNode from "@/features/builder/layout/TreeViewNode";
@@ -32,22 +32,30 @@ interface EditorSidebarProps {
   selectedProductIndex: number | undefined;
   /** Position of the category the current section shows, or `undefined` when no category is selected. */
   selectedCategoryIndex: number | undefined;
+  /** Position of the content page the current section shows, or `undefined` when no page is selected. */
+  selectedPageIndex: number | undefined;
   /** Whether the site configuration has any validation error. */
   siteHasError: boolean;
   /** Catalog positions of the products with at least one validation error. */
   productsWithErrors: ReadonlySet<number>;
   /** Positions of the categories with at least one field with an error. */
   categoriesWithErrors: ReadonlySet<number>;
+  /** Positions of the content pages with at least one field with an error. */
+  pagesWithErrors: ReadonlySet<number>;
   /** Called with the node when the user selects a file tree row. */
   onSelectFileNode: (node: FileTreeNode) => void;
   /** Called with the relative folder path when the user adds a product to a folder. */
   onAddProduct: (folderPath: string) => void;
   /** Called when the user adds a category from the categories folder. */
   onAddCategory: () => void;
+  /** Called when the user adds a content page from the pages folder. */
+  onAddPage: () => void;
   /** Called when the user deletes one product from its file tree row. */
   onDeleteProduct: (productIndex: number) => void;
   /** Called when the user deletes one category from its file tree row. */
   onDeleteCategory: (categoryIndex: number) => void;
+  /** Called when the user deletes one content page from its file tree row. */
+  onDeletePage: (pageIndex: number) => void;
   /** Called with the parent path and the typed name when a folder is created. */
   onAddFolder: (parentPath: string, name: string) => void;
   /** Called with the folder path when a user created folder is deleted. */
@@ -69,14 +77,18 @@ export function EditorSidebar(props: Readonly<EditorSidebarProps>) {
     hasProducts,
     selectedProductIndex,
     selectedCategoryIndex,
+    selectedPageIndex,
     siteHasError,
     productsWithErrors,
     categoriesWithErrors,
+    pagesWithErrors,
     onSelectFileNode,
     onAddProduct,
     onAddCategory,
+    onAddPage,
     onDeleteProduct,
     onDeleteCategory,
+    onDeletePage,
     onAddFolder,
     onDeleteFolder,
     onMoveProduct,
@@ -102,15 +114,19 @@ export function EditorSidebar(props: Readonly<EditorSidebarProps>) {
                   node={node}
                   selectedProductIndex={selectedProductIndex}
                   selectedCategoryIndex={selectedCategoryIndex}
+                  selectedPageIndex={selectedPageIndex}
                   onSelect={onSelectFileNode}
                   siteHasError={siteHasError}
                   productsWithErrors={productsWithErrors}
                   categoriesWithErrors={categoriesWithErrors}
+                  pagesWithErrors={pagesWithErrors}
                   texts={texts}
                   onAddProduct={onAddProduct}
                   onAddCategory={onAddCategory}
+                  onAddPage={onAddPage}
                   onDeleteProduct={onDeleteProduct}
                   onDeleteCategory={onDeleteCategory}
+                  onDeletePage={onDeletePage}
                   onAddFolder={onAddFolder}
                   onDeleteFolder={onDeleteFolder}
                   onMoveProduct={onMoveProduct}

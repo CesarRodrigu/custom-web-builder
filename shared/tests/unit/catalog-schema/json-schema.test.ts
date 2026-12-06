@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   categoryJsonSchema,
+  pageJsonSchema,
   productJsonSchema,
   siteJsonSchema,
   type DocumentJsonSchema,
@@ -50,11 +51,18 @@ describe("document JSON Schemas", () => {
     expect(schema.required).toEqual(["$schema", "id", "name", "products"]);
   });
 
+  it("generates a standalone schema for the content page document", () => {
+    const schema = pageJsonSchema();
+    expect(schema.$schema).toContain("json-schema.org");
+    expect(schema.required).toEqual(["$schema", "id", "title", "body"]);
+  });
+
   it("declares the reference property in every schema", () => {
     for (const schema of [
       siteJsonSchema(),
       productJsonSchema(),
       categoryJsonSchema(),
+      pageJsonSchema(),
     ]) {
       expect(prop(schema, "$schema").type).toBe("string");
     }

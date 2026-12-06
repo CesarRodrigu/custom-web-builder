@@ -29,7 +29,7 @@
 
   <xsl:template match="s:urlset">
     <table>
-      <thead><tr><th>URL</th><th>Alternativas</th></tr></thead>
+      <thead><tr><th>URL</th><th>Version</th></tr></thead>
       <tbody>
         <xsl:for-each select="s:url">
           <tr>

@@ -15,7 +15,9 @@ import { z } from "astro/zod";
 import {
   IMAGE_URL_PATTERN,
   ValidationCode,
+  isDataImageUrl,
   isEmptyOr,
+  isPackageImagePath,
   isFilled,
   isValidCategoryName,
   isValidFolderPath,
@@ -50,31 +52,36 @@ function hasAtMostTwoDecimals(value: number): boolean {
 }
 
 /**
- * Reports whether an image reference is blank, a public path or an HTTP(S) URL.
+ * Reports whether an image reference is one of the supported forms.
  *
- * Exported documents use public paths under `/images/`, while a draft may
- * carry a full URL. Both travel through the same field, so the schema accepts
- * either form and still rejects other schemes.
+ * Exported documents use package paths under `images/products/` or public
+ * paths under `/images/`; a draft may also carry an HTTP(S) URL or the data URL
+ * of an uploaded file. All four travel through the same field, so the schema
+ * accepts them and still rejects other schemes.
  * @param value Raw image reference.
- * @returns True when the reference is blank, public or an HTTP(S) URL.
+ * @returns True when the reference is blank, embedded, packaged, public or an HTTP(S) URL.
  */
 function isProductImageReference(value: string): boolean {
   const trimmed = value.trim();
   return (
     trimmed === "" ||
     trimmed.startsWith("/") ||
+    isDataImageUrl(trimmed) ||
+    isPackageImagePath(trimmed) ||
     matches(IMAGE_URL_PATTERN)(trimmed)
   );
 }
 
 /**
- * Reports whether the main image belongs to the gallery: both are blank, or
- * the main image is one of the gallery references.
+ * Reports whether the main image belongs to the gallery: both are blank, an
+ * uploaded image is used on its own, or the main image is one of the gallery
+ * references. The exporter adds an uploaded main image to the gallery before
+ * writing the document, so the exported form always satisfies the stricter
+ * rule of a packaged path.
  * @param product Product carrying the main image and its gallery.
  * @param product.mainImage Primary image reference.
  * @param product.images Gallery references.
- * @returns True when the main image is blank with an empty gallery, or listed
- * in the gallery.
+ * @returns True when the main image is blank with an empty gallery, is embedded, or is listed in the gallery.
  */
 export function isMainImageConsistent(product: {
   mainImage: string;
@@ -82,7 +89,9 @@ export function isMainImageConsistent(product: {
 }): boolean {
   const main = product.mainImage.trim();
   const images = product.images.map((image) => image.trim());
-  return main === "" ? images.length === 0 : images.includes(main);
+  if (main === "") return images.length === 0;
+  if (isDataImageUrl(main)) return true;
+  return images.includes(main);
 }
 
 /**
@@ -114,7 +123,7 @@ export const productDocumentShape = z.object({
   status: z.enum(ProductStatus).optional(),
   /** Primary image of the product. */
   mainImage: z.string(),
-  /** URLs or public paths of every product image, in gallery order. */
+  /** Image references of every gallery entry, in display order. */
   images: z.array(z.string()),
 });
 
@@ -158,9 +167,9 @@ const productDocumentSchema = productDocumentShape.extend({
   shortDescription: z.string().refine(isFilled, ValidationCode.Required),
   /** Units available in stock, when the export tracks them. */
   stock: z.number().int().nonnegative().optional(),
-  /** Primary image, one of the gallery references or blank without a gallery. */
+  /** Primary image, one of the gallery references or an uploaded image. */
   mainImage: z.string().refine(isProductImageReference, ValidationCode.Url),
-  /** URLs or public paths of every product image, in gallery order. */
+  /** Image references of every gallery entry, in display order. */
   images: z.array(
     z.string().refine(isProductImageReference, ValidationCode.Url),
   ),

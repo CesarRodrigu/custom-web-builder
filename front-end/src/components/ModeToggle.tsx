@@ -9,18 +9,36 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useEffect, useState } from "react";
 
-import { DARK_THEME_CLASS, Theme } from "@/config/theme";
+import {
+  DARK_THEME_CLASS,
+  isTheme,
+  THEME_STORAGE_KEY,
+  Theme,
+} from "@/config/theme";
+
+/** Media query that reports the operating system preference. */
+const DARK_SCHEME_QUERY = `(prefers-color-scheme: ${Theme.Dark})`;
 
 /**
- * Reads the theme currently applied to the document root, safe for the server
- * render where no document exists.
- * @returns The detected theme, defaulting to light before the app mounts.
+ * Reads the stored preference, falling back to following the system.
+ * @returns The preference to start from.
  */
-function readTheme(): Theme {
+function readThemePreference(): Theme {
   if (typeof document === "undefined") return Theme.Light;
-  return document.documentElement.classList.contains(DARK_THEME_CLASS)
-    ? Theme.Dark
-    : Theme.Light;
+  const stored = localStorage.getItem(THEME_STORAGE_KEY);
+  return isTheme(stored) ? stored : Theme.System;
+}
+
+/**
+ * Tells whether one preference resolves to the dark palette.
+ * @param preference Theme preference selected by the user.
+ * @returns Whether the dark palette applies right now.
+ */
+function isDark(preference: Theme): boolean {
+  if (preference === Theme.System) {
+    return window.matchMedia(DARK_SCHEME_QUERY).matches;
+  }
+  return preference === Theme.Dark;
 }
 
 /**
@@ -29,17 +47,22 @@ function readTheme(): Theme {
  * @returns The theme toggle markup.
  */
 export function ModeToggle() {
-  const [theme, setTheme] = useState<Theme>(readTheme);
+  const [theme, setTheme] = useState<Theme>(readThemePreference);
 
   useEffect(() => {
-    const isDark =
-      theme === Theme.Dark ||
-      (theme === Theme.System &&
-        window.matchMedia(`(prefers-color-scheme: ${Theme.Dark})`).matches);
-    document.documentElement.classList[isDark ? "add" : "remove"](
+    document.documentElement.classList[isDark(theme) ? "add" : "remove"](
       DARK_THEME_CLASS,
     );
   }, [theme]);
+
+  /**
+   * Stores the preference the bootstrap reads after a client navigation.
+   * @param preference Theme chosen in the menu.
+   */
+  function selectTheme(preference: Theme): void {
+    localStorage.setItem(THEME_STORAGE_KEY, preference);
+    setTheme(preference);
+  }
 
   return (
     <DropdownMenu>
@@ -51,13 +74,13 @@ export function ModeToggle() {
         <span className="sr-only">Toggle theme</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem onClick={() => setTheme(Theme.Light)}>
+        <DropdownMenuItem onClick={() => selectTheme(Theme.Light)}>
           Light
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => setTheme(Theme.Dark)}>
+        <DropdownMenuItem onClick={() => selectTheme(Theme.Dark)}>
           Dark
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => setTheme(Theme.System)}>
+        <DropdownMenuItem onClick={() => selectTheme(Theme.System)}>
           System
         </DropdownMenuItem>
       </DropdownMenuContent>

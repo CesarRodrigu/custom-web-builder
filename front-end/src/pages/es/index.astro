@@ -4,22 +4,18 @@ import { site } from "@/config/site-content";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { loadProducts } from "@/lib/content";
 
+import { siteLayoutTextsEs, productTextsEs } from "@/config/translations";
+
 const texts: HomeTexts = {
+  ...siteLayoutTextsEs,
+  ...productTextsEs,
   pageTitle: "Página de inicio",
-  navHome: "Inicio",
-  navProducts: "Productos",
-  navCategories: "Categorías",
   heroBadge: "Catálogo artesanal",
   catalogCta: "Ver productos",
   contactCta: "Contactar",
   featuredTitle: "Productos destacados",
   featuredDescription: "Una selección de nuestros productos más recientes.",
   viewAll: "Ver todo el catálogo",
-  statusRecommended: "Recomendado",
-  statusNotForSale: "No en venta",
-  stockLabel: "Stock",
-  footerContact: "Contacto",
-  footerRights: "Todos los derechos reservados.",
 };
 
 const products = await loadProducts();

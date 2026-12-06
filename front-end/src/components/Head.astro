@@ -6,6 +6,7 @@ import {
   buildTitle,
   toSlug,
 } from "@custom-web-builder/shared/web-metadata";
+import { ClientRouter } from "astro:transitions";
 
 interface Props {
   /** Title of the current page, without the site name. */
@@ -35,6 +36,7 @@ const alternates = buildLocaleAlternates(
 <title>{pageTitle}</title>
 <meta name="description" content={metaDescription} />
 <meta name="generator" content={Astro.generator} />
+<ClientRouter />
 
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <link rel="icon" href="/favicon.ico" />

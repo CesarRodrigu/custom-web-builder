@@ -13,10 +13,12 @@ vi.mock("astro:content", () => mocks);
 const productEntries = [
   {
     id: "panes/baguette",
+    digest: "baguette-digest",
     data: { name: "Baguette", price: 2.4, categories: ["Panes"] },
   },
   {
     id: "pasteles/tarta-de-manzana",
+    digest: "tarta-digest",
     data: { name: "Tarta de manzana", price: 18.5, categories: ["Pasteles"] },
   },
 ];
@@ -65,12 +67,26 @@ describe("getStaticPaths", () => {
 
     expect(paths).toHaveLength(locales.length * productEntries.length);
     expect(paths[0]).toEqual({
-      params: { locale: "es", slug: "panes/baguette" },
-      props: { post: productEntries[0] },
+      params: { locale: "es", slug: productEntries[0].id },
+      props: {
+        post: expect.objectContaining({
+          id: productEntries[0].id,
+          name: productEntries[0].data.name,
+          cacheKey: productEntries[0].digest,
+        }),
+      },
+      cacheKey: productEntries[0].digest,
     });
     expect(paths.at(-1)).toEqual({
-      params: { locale: "en", slug: "pasteles/tarta-de-manzana" },
-      props: { post: productEntries[1] },
+      params: { locale: "en", slug: productEntries[1].id },
+      props: {
+        post: expect.objectContaining({
+          id: productEntries[1].id,
+          name: productEntries[1].data.name,
+          cacheKey: productEntries[1].digest,
+        }),
+      },
+      cacheKey: productEntries[1].digest,
     });
   });
 });

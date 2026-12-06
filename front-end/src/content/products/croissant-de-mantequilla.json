@@ -1,0 +1,14 @@
+{
+  "$schema": "../schemas/product.schema.json",
+  "sku": "PANADERIA-CROISSANT-DE-MANTEQUILLA-001",
+  "name": "Croissant de mantequilla",
+  "price": 1.8,
+  "categories": ["Bollería", "Bollería dulce"],
+  "shortDescription": "Croissant de mantequilla con hojaldre de tres pliegues.",
+  "longDescription": "Fermentado durante toda la noche y horneado cada mañana.",
+  "stock": 40,
+  "mainImage": "https://placehold.co/1600x900/ecfccb/365314/webp?text=Croissant+de+mantequilla",
+  "images": [
+    "https://placehold.co/1600x900/ecfccb/365314/webp?text=Croissant+de+mantequilla"
+  ]
+}

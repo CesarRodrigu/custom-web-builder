@@ -1,5 +1,6 @@
 import type { CatalogProduct } from "@/lib/catalog";
 import {
+  buildCategoryTree,
   getCategoryCoverImage,
   sortCategoriesByName,
   toCatalogCategory,
@@ -48,14 +49,16 @@ const productsById = new Map<string, CatalogProduct>([
  * @param id Entry id of the category.
  * @param name Display name of the category.
  * @param products Products the category references.
+ * @param parentId Id of the parent category, when the category is a child.
  * @returns A new category holding the given products.
  */
 function categoryWith(
   id: string,
   name: string,
   products: CatalogProduct[] = [],
+  parentId?: string,
 ): CatalogCategory {
-  return { id, name, products };
+  return { id, name, ...(parentId ? { parentId } : {}), path: id, products };
 }
 
 /**
@@ -126,6 +129,21 @@ describe("toCatalogCategory", () => {
     expect(category.description).toBe(panesDescription);
   });
 
+  it("keeps the parent id when the document declares one", () => {
+    const category = toCatalogCategory(
+      "tartas",
+      {
+        id: "tartas",
+        name: "Tartas",
+        parentId: "postres",
+        products: [],
+      },
+      productsById,
+    );
+
+    expect(category.parentId).toBe("postres");
+  });
+
   it("lists a product once when several references resolve to it", () => {
     const duplicatedProducts = new Map(productsById);
     duplicatedProducts.set(mergedBaguette.id, mergedBaguette);
@@ -162,6 +180,51 @@ describe("sortCategoriesByName", () => {
       "Bollería",
       "Panes",
     ]);
+  });
+});
+
+describe("buildCategoryTree", () => {
+  it("nests each category under its parent and sorts siblings by name", () => {
+    const categories = [
+      categoryWith("tartas", "Tartas", [], "postres"),
+      categoryWith("panes", "Panes"),
+      categoryWith("postres", "Postres"),
+      categoryWith("bolleria", "Bollería", [], "postres"),
+    ];
+
+    const tree = buildCategoryTree(categories, "es");
+
+    expect(tree.map((node) => node.category.name)).toEqual([
+      "Panes",
+      "Postres",
+    ]);
+    expect(tree[1]?.children.map((node) => node.category.name)).toEqual([
+      "Bollería",
+      "Tartas",
+    ]);
+    expect(tree[0]?.children).toEqual([]);
+  });
+
+  it("nests several levels under the same root", () => {
+    const tree = buildCategoryTree(
+      [
+        categoryWith("tartas", "Tartas", [], "postres"),
+        categoryWith("postres", "Postres"),
+        categoryWith("manzana", "Tarta de manzana", [], "tartas"),
+      ],
+      "es",
+    );
+
+    expect(tree[0]?.children[0]?.children[0]?.category.id).toBe("manzana");
+  });
+
+  it("keeps a category with a missing parent at the root", () => {
+    const tree = buildCategoryTree(
+      [categoryWith("tartas", "Tartas", [], "desaparecida")],
+      "es",
+    );
+
+    expect(tree.map((node) => node.category.id)).toEqual(["tartas"]);
   });
 });
 

@@ -3,10 +3,11 @@
  *
  * Renders one node of the package file tree, following the shadcn file tree
  * pattern: folders are collapsible ghosts with their children nested, and
- * files are ghost buttons that jump to the page behind them (product page or
- * site configuration). Product files can be dragged onto any folder, including
- * the products root, to change the folder they belong to. Folders also carry
- * the actions to create a nested folder and to delete a user created one.
+ * files are ghost buttons that jump to the page behind them (product, category,
+ * content page or site configuration). Product files can be dragged onto any
+ * user folder, including the products root, to change their folder. The
+ * categories and pages folders carry their own add action; user folders also
+ * create subfolders and can be deleted.
  */
 import {
   useEffect,
@@ -37,11 +38,13 @@ import { Input } from "@/components/ui/input";
 import type { BuilderTexts } from "@/features/builder/builder-texts";
 import RemoveCategoryButton from "@/features/builder/components/RemoveCategoryButton";
 import RemoveFolderButton from "@/features/builder/components/RemoveFolderButton";
+import RemovePageButton from "@/features/builder/components/RemovePageButton";
 import RemoveProductButton from "@/features/builder/components/RemoveProductButton";
 import { cn } from "@/lib/utils";
 import { FileTreeNodeType, type FileTreeNode } from "@/lib/catalog/tree";
 import {
   CATEGORIES_FOLDER,
+  PAGES_FOLDER,
   PRODUCTS_FOLDER,
   toRelativeFolderPath,
 } from "@/lib/export/package";
@@ -54,6 +57,8 @@ export interface TreeViewNodeProps {
   selectedProductIndex: number | undefined;
   /** Position of the category the current section shows, or `undefined` when no category is selected. */
   selectedCategoryIndex: number | undefined;
+  /** Position of the content page the current section shows, or `undefined` when no page is selected. */
+  selectedPageIndex: number | undefined;
   /** Called with the node when the user selects a file row. */
   onSelect: (node: FileTreeNode) => void;
   /** Whether the site configuration has any validation error. */
@@ -62,16 +67,22 @@ export interface TreeViewNodeProps {
   productsWithErrors: ReadonlySet<number>;
   /** Positions of the categories that have at least one field with an error. */
   categoriesWithErrors: ReadonlySet<number>;
+  /** Positions of the content pages that have at least one field with an error. */
+  pagesWithErrors: ReadonlySet<number>;
   /** Localized strings; the only difference between locales. */
   texts: BuilderTexts;
   /** Called with the relative folder path when the user adds a product to a folder. */
   onAddProduct: (folderPath: string) => void;
   /** Called when the user adds a category from the categories folder. */
   onAddCategory: () => void;
+  /** Called when the user adds a content page from the pages folder. */
+  onAddPage: () => void;
   /** Called when the user deletes one product from its file tree row. */
   onDeleteProduct: (productIndex: number) => void;
   /** Called when the user deletes one category from its file tree row. */
   onDeleteCategory: (categoryIndex: number) => void;
+  /** Called when the user deletes one content page from its file tree row. */
+  onDeletePage: (pageIndex: number) => void;
   /** Called with the parent path and the typed name when a folder is created. */
   onAddFolder: (parentPath: string, name: string) => void;
   /** Called with the folder path when a user created folder is deleted. */
@@ -87,6 +98,7 @@ export interface TreeViewNodeProps {
  * @param siteHasError Whether the site configuration has any validation error.
  * @param productsWithErrors Catalog positions of the products with errors.
  * @param categoriesWithErrors Positions of the categories with errors.
+ * @param pagesWithErrors Positions of the content pages with errors.
  * @returns True when the node or one of its descendants is invalid.
  */
 function nodeHasError(
@@ -94,10 +106,14 @@ function nodeHasError(
   siteHasError: boolean,
   productsWithErrors: ReadonlySet<number>,
   categoriesWithErrors: ReadonlySet<number>,
+  pagesWithErrors: ReadonlySet<number>,
 ): boolean {
   if (node.type === FileTreeNodeType.File) {
     if (node.categoryIndex !== undefined) {
       return categoriesWithErrors.has(node.categoryIndex);
+    }
+    if (node.pageIndex !== undefined) {
+      return pagesWithErrors.has(node.pageIndex);
     }
     if (node.productIndex !== undefined) {
       return productsWithErrors.has(node.productIndex);
@@ -105,7 +121,13 @@ function nodeHasError(
     return siteHasError;
   }
   return node.children.some((child) =>
-    nodeHasError(child, siteHasError, productsWithErrors, categoriesWithErrors),
+    nodeHasError(
+      child,
+      siteHasError,
+      productsWithErrors,
+      categoriesWithErrors,
+      pagesWithErrors,
+    ),
   );
 }
 
@@ -120,15 +142,19 @@ export function TreeViewNode(props: Readonly<TreeViewNodeProps>) {
     node,
     selectedProductIndex,
     selectedCategoryIndex,
+    selectedPageIndex,
     onSelect,
     siteHasError,
     productsWithErrors,
     categoriesWithErrors,
+    pagesWithErrors,
     texts,
     onAddProduct,
     onAddCategory,
+    onAddPage,
     onDeleteProduct,
     onDeleteCategory,
+    onDeletePage,
     onAddFolder,
     onDeleteFolder,
     onMoveProduct,
@@ -142,6 +168,7 @@ export function TreeViewNode(props: Readonly<TreeViewNodeProps>) {
     siteHasError,
     productsWithErrors,
     categoriesWithErrors,
+    pagesWithErrors,
   );
 
   useEffect(() => {
@@ -179,14 +206,19 @@ export function TreeViewNode(props: Readonly<TreeViewNodeProps>) {
   if (node.type === FileTreeNodeType.File) {
     const productIndex = node.productIndex;
     const categoryIndex = node.categoryIndex;
+    const pageIndex = node.pageIndex;
     const isProduct = productIndex !== undefined;
     const isCategory = categoryIndex !== undefined;
+    const isPage = pageIndex !== undefined;
     const active = isCategory
       ? selectedCategoryIndex === categoryIndex
-      : isProduct
-        ? productIndex === selectedProductIndex
-        : selectedProductIndex === undefined &&
-          selectedCategoryIndex === undefined;
+      : isPage
+        ? selectedPageIndex === pageIndex
+        : isProduct
+          ? productIndex === selectedProductIndex
+          : selectedProductIndex === undefined &&
+            selectedCategoryIndex === undefined &&
+            selectedPageIndex === undefined;
     return (
       <div className="group/file-row relative">
         <Button
@@ -204,7 +236,7 @@ export function TreeViewNode(props: Readonly<TreeViewNodeProps>) {
             active &&
               "bg-sidebar-accent font-medium text-sidebar-accent-foreground",
             invalid && "text-destructive!",
-            (isProduct || isCategory) && "pr-8",
+            (isProduct || isCategory || isPage) && "pr-8",
           )}
           onClick={() => onSelect(node)}
         >
@@ -251,23 +283,48 @@ export function TreeViewNode(props: Readonly<TreeViewNodeProps>) {
             />
           </span>
         )}
+        {isPage && (
+          <span className="absolute inset-y-0 right-1 flex items-center">
+            <RemovePageButton
+              texts={texts}
+              onRemove={() => onDeletePage(pageIndex)}
+              trigger={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  title={texts.deletePage}
+                  className="text-destructive opacity-0 transition-opacity group-hover/file-row:opacity-100 group-focus-within/file-row:opacity-100 hover:text-destructive"
+                >
+                  <Trash2 />
+                  <span className="sr-only">{texts.deletePage}</span>
+                </Button>
+              }
+            />
+          </span>
+        )}
       </div>
     );
   }
 
   const isRoot = node.path === PRODUCTS_FOLDER;
   const isCategoriesRoot = node.path === CATEGORIES_FOLDER;
+  const isPagesRoot = node.path === PAGES_FOLDER;
+  const isSpecialRoot = isCategoriesRoot || isPagesRoot;
   const folderAction = isRoot ? texts.addFolder : texts.addSubfolder;
-  const addProductLabel = isCategoriesRoot
-    ? texts.addCategoryButton
-    : isRoot
-      ? texts.addProduct
-      : texts.addProductToFolder.replace("{folder}", node.name);
+  const addProductLabel = isPagesRoot
+    ? texts.addPage
+    : isCategoriesRoot
+      ? texts.addCategoryButton
+      : isRoot
+        ? texts.addProduct
+        : texts.addProductToFolder.replace("{folder}", node.name);
   return (
     <Collapsible defaultOpen className="group/collapsible">
       <div
         className="group/file-row relative"
         onDragOver={(event) => {
+          if (isSpecialRoot) return;
           event.preventDefault();
           event.dataTransfer.dropEffect = "move";
           setIsDragOver(true);
@@ -302,15 +359,17 @@ export function TreeViewNode(props: Readonly<TreeViewNodeProps>) {
             size="icon-xs"
             title={addProductLabel}
             onClick={() =>
-              isCategoriesRoot
-                ? onAddCategory()
-                : onAddProduct(toRelativeFolderPath(node.path))
+              isPagesRoot
+                ? onAddPage()
+                : isCategoriesRoot
+                  ? onAddCategory()
+                  : onAddProduct(toRelativeFolderPath(node.path))
             }
           >
             <Plus />
             <span className="sr-only">{addProductLabel}</span>
           </Button>
-          {!isCategoriesRoot && (
+          {!isSpecialRoot && (
             <>
               <Button
                 type="button"
@@ -388,15 +447,19 @@ export function TreeViewNode(props: Readonly<TreeViewNodeProps>) {
             node={child}
             selectedProductIndex={selectedProductIndex}
             selectedCategoryIndex={selectedCategoryIndex}
+            selectedPageIndex={selectedPageIndex}
             onSelect={onSelect}
             siteHasError={siteHasError}
             productsWithErrors={productsWithErrors}
             categoriesWithErrors={categoriesWithErrors}
+            pagesWithErrors={pagesWithErrors}
             texts={texts}
             onAddProduct={onAddProduct}
             onAddCategory={onAddCategory}
+            onAddPage={onAddPage}
             onDeleteProduct={onDeleteProduct}
             onDeleteCategory={onDeleteCategory}
+            onDeletePage={onDeletePage}
             onAddFolder={onAddFolder}
             onDeleteFolder={onDeleteFolder}
             onMoveProduct={onMoveProduct}

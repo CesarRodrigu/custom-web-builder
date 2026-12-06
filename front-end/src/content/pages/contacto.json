@@ -1,0 +1,6 @@
+{
+  "$schema": "../schemas/page.schema.json",
+  "id": "contacto",
+  "title": "Contacto",
+  "body": "Puedes escribirnos a hola@panaderia.com para consultar disponibilidad, hacer un pedido especial o resolver cualquier duda.\n\nTambién puedes pasar por el local y hablar con nosotros directamente. Estamos encantados de atenderte."
+}

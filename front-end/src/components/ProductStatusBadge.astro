@@ -1,16 +1,23 @@
 ---
 import { Badge } from "@/components/ui/badge";
 import type { ProductTexts } from "@/config/catalog";
+import {
+  PRODUCT_STATUS_TRANSITION,
+  textTransition,
+} from "@/config/transitions";
+import { transitionName } from "@/lib/transition";
 import { ProductStatus } from "@custom-web-builder/shared/catalog-schema";
 
 interface Props {
+  /** Stable identifier of the product, used to build the transition name. */
+  productId: string;
   /** Status declared by the product, when it has one. */
   status?: ProductStatus;
   /** Localized labels of every product status. */
   texts: Pick<ProductTexts, "statusRecommended" | "statusNotForSale">;
 }
 
-const { status, texts } = Astro.props;
+const { productId, status, texts } = Astro.props;
 
 const labels: Record<ProductStatus, string> = {
   [ProductStatus.Recommended]: texts.statusRecommended,
@@ -23,7 +30,12 @@ const variants: Record<ProductStatus, "default" | "destructive"> = {
 ---
 
 {status && (
-  <Badge variant={variants[status]} data-testid="product-status">
-    {labels[status]}
-  </Badge>
+  <span
+    class="inline-flex"
+    data-testid="product-status"
+    transition:name={transitionName(PRODUCT_STATUS_TRANSITION, productId)}
+    transition:animate={textTransition}
+  >
+    <Badge variant={variants[status]}>{labels[status]}</Badge>
+  </span>
 )}

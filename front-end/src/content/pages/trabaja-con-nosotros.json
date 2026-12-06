@@ -1,0 +1,7 @@
+{
+  "$schema": "../schemas/page.schema.json",
+  "id": "trabaja-con-nosotros",
+  "title": "Trabaja con nosotros",
+  "summary": "Ofertas de empleo en el obrador y en la tienda.",
+  "body": "Cuando necesitamos reforzar el equipo publicamos la oferta en esta página y en el tablón del local. Buscamos personas con experiencia en obrador o en atención al público, y valoramos las ganas de aprender el oficio.\n\nPuedes enviar tu currículo a hola@panaderia.com indicando el puesto que te interesa. Guardamos las candidaturas durante seis meses y escribimos a todas las personas que pasan a la siguiente fase.\n\nNo pedimos experiencia previa para las prácticas de obrador: formamos dentro del equipo y ajustamos el horario al calendario de la escuela."
+}

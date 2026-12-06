@@ -64,7 +64,9 @@ for (const { locale, path, backToProducts } of detailPages) {
         categoryProducts(detailCategory).length,
       );
       for (const product of categoryProducts(detailCategory)) {
-        await expect(page.getByText(product.name)).toBeVisible();
+        await expect(
+          page.getByText(product.name, { exact: true }),
+        ).toBeVisible();
       }
     });
 
@@ -113,7 +115,7 @@ for (const { locale, path, heading } of indexPages) {
       );
       for (const category of categories.slice(0, 2)) {
         await expect(
-          page.getByRole("link", {
+          page.getByRole("main").getByRole("link", {
             name: new RegExp(`^${escapeRegExp(category.name)}(?=\\s|$)`),
           }),
         ).toBeVisible();
@@ -148,7 +150,10 @@ test("opens a category page from the product detail badges", async ({
   const category = productCategories(multiCategoryProduct)[0];
   await page.goto(productPath(multiCategoryProduct, "es"));
 
-  await page.getByRole("link", { name: category.name }).click();
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: category.name, exact: true })
+    .click();
 
   await expect(page).toHaveURL(
     new RegExp(`${escapeRegExp(categoryPath(category, "es"))}$`),
@@ -168,7 +173,10 @@ test("shows every category a product belongs to", async ({ page }) => {
 
   for (const category of productCategories(multiCategoryProduct)) {
     await expect(
-      page.getByRole("link", { name: category.name }),
+      page.getByRole("main").getByRole("link", {
+        name: category.name,
+        exact: true,
+      }),
     ).toHaveAttribute("href", categoryPath(category, "es"));
   }
 });
@@ -183,7 +191,9 @@ test("lists a multi-category product under each of its categories", async ({
 
   for (const category of productCategories(multiCategoryProduct)) {
     await page.goto(categoryPath(category, "es"));
-    await expect(page.getByText(multiCategoryProduct.name)).toBeVisible();
+    await expect(
+      page.getByText(multiCategoryProduct.name, { exact: true }),
+    ).toBeVisible();
     await expect(page.getByTestId("product-card")).toHaveCount(
       categoryProducts(category).length,
     );
@@ -205,7 +215,7 @@ test("shows every category badge on a multi-category product card", async ({
     .getByTestId("product-card")
     .filter({ hasText: multiCategoryProduct.name });
   for (const badge of productCategories(multiCategoryProduct)) {
-    await expect(card.getByText(badge.name)).toBeVisible();
+    await expect(card.getByText(badge.name, { exact: true })).toBeVisible();
   }
 });
 
@@ -250,5 +260,7 @@ test("renders a product whose folder does not match its category", async ({
   await expect(page.getByTestId("product-card")).toHaveCount(
     categoryProducts(unfiled.category).length,
   );
-  await expect(page.getByText(unfiled.product.name)).toBeVisible();
+  await expect(
+    page.getByText(unfiled.product.name, { exact: true }),
+  ).toBeVisible();
 });

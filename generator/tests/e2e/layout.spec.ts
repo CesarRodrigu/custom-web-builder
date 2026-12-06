@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { waitForEditorHydration } from "@tests/e2e/helpers";
+
 const pages = [
   {
     path: "/",
@@ -50,3 +52,21 @@ for (const { path, lang, title, description, canonical } of pages) {
     });
   });
 }
+
+test("keeps the top bar visible while the page scrolls", async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 600 });
+  await page.goto("/es/");
+  await waitForEditorHydration(page);
+
+  await page.getByRole("button", { name: "Añadir producto" }).click();
+
+  const scrolled = await page.evaluate(() => {
+    window.scrollTo(0, document.documentElement.scrollHeight);
+    return window.scrollY;
+  });
+  expect(scrolled).toBeGreaterThan(0);
+
+  const header = page.locator("header").first();
+  await expect(header).toBeInViewport({ ratio: 1 });
+  await expect.poll(async () => (await header.boundingBox())?.y).toBe(0);
+});

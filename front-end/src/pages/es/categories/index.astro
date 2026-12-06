@@ -6,19 +6,18 @@ import { site } from "@/config/site-content";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { loadCategories } from "@/lib/content";
 
+import { siteLayoutTextsEs, productTextsEs } from "@/config/translations";
+
 const texts: CategoriesTexts = {
+  ...siteLayoutTextsEs,
+  ...productTextsEs,
   pageTitle: "Categorías",
-  navHome: "Inicio",
-  navProducts: "Productos",
-  navCategories: "Categorías",
   eyebrow: "Explora el catálogo",
   heading: "Categorías",
   intro: "Agrupamos los productos por tipo para que encuentres lo que buscas.",
   empty: "Todavía no hay categorías en el catálogo.",
   productCountOne: "producto",
   productCountOther: "productos",
-  footerContact: "Contacto",
-  footerRights: "Todos los derechos reservados.",
 };
 
 const categories = await loadCategories();

@@ -64,7 +64,6 @@ export interface SelectFieldProps {
  */
 export function SelectField(props: Readonly<SelectFieldProps>) {
   const { id, label, options, value, errorText, description, onChange } = props;
-  // Base UI prints the raw value in the trigger unless the label map is given.
   const items = Object.fromEntries(
     options.map((option) => [toItemValue(option.value), option.label]),
   );

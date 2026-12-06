@@ -1,0 +1,88 @@
+---
+import { BreadcrumbTrail } from "@/components/BreadcrumbTrail";
+import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
+import { defaultLocale, type SiteLayoutTexts } from "@/config/site";
+import {
+  introTransition,
+  PAGE_INTRO_TRANSITION,
+  PAGE_TITLE_TRANSITION,
+  textTransition,
+} from "@/config/transitions";
+import type { SitePage } from "@/lib/content";
+import { getRelativeLocaleUrl } from "astro:i18n";
+
+/**
+ * Localized strings for a content page.
+ *
+ * Exported so every locale page can type its `texts` object and get the same
+ * compile-time check; the object literal is the only thing that differs
+ * between locales.
+ */
+export interface PageTexts extends SiteLayoutTexts {
+  /** Small badge shown above the page title. */
+  eyebrow: string;
+  /** Link back to the home page. */
+  backToHome: string;
+}
+
+interface Props {
+  /** Localized strings of the page. */
+  texts: PageTexts;
+  /** Content page exported by the generator. */
+  page: SitePage;
+}
+
+const { texts, page } = Astro.props;
+const locale = Astro.currentLocale ?? defaultLocale;
+const homeHref = getRelativeLocaleUrl(locale, "/");
+const breadcrumbItems = [
+  { label: texts.navHome, href: homeHref },
+  { label: page.title },
+];
+const paragraphs = page.body
+  .split(/\n\s*\n/)
+  .map((paragraph) => paragraph.trim())
+  .filter(Boolean);
+---
+
+<main class="min-h-[60vh]">
+  <section class="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+    <BreadcrumbTrail items={breadcrumbItems} />
+
+    <header class="mt-8 flex flex-col gap-3">
+      <Badge variant="secondary">{texts.eyebrow}</Badge>
+      <h1
+        class="font-heading text-3xl font-semibold tracking-tight sm:text-4xl"
+        transition:name={PAGE_TITLE_TRANSITION}
+        transition:animate={textTransition}
+      >
+        {page.title}
+      </h1>
+      {page.summary && (
+        <p
+          class="max-w-2xl text-muted-foreground"
+          transition:name={PAGE_INTRO_TRANSITION}
+          transition:animate={introTransition}
+        >
+          {page.summary}
+        </p>
+      )}
+    </header>
+    <Separator className="mt-8" />
+
+    <div class="mt-8 flex max-w-2xl flex-col gap-4">
+      {paragraphs.map((paragraph) => (
+        <p class="whitespace-pre-line leading-relaxed">{paragraph}</p>
+      ))}
+    </div>
+
+    <a
+      class={`${buttonVariants({ variant: "outline", size: "lg" })} mt-10`}
+      href={homeHref}
+    >
+      ← {texts.backToHome}
+    </a>
+  </section>
+</main>

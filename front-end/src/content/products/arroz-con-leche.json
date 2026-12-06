@@ -1,0 +1,14 @@
+{
+  "$schema": "../schemas/product.schema.json",
+  "sku": "PANADERIA-ARROZ-CON-LECHE-001",
+  "name": "Arroz con leche",
+  "price": 3.6,
+  "categories": ["Postres"],
+  "shortDescription": "Arroz con leche con canela.",
+  "longDescription": "Arroz de grano redondo cocido lentamente con leche y canela en rama.",
+  "stock": 7,
+  "mainImage": "https://placehold.co/600x400/2563eb/ffffff/webp?text=Arroz+con+leche",
+  "images": [
+    "https://placehold.co/600x400/2563eb/ffffff/webp?text=Arroz+con+leche"
+  ]
+}

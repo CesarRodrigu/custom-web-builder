@@ -1,0 +1,14 @@
+{
+  "$schema": "../schemas/product.schema.json",
+  "sku": "PANADERIA-EMPANADA-GALLEGA-001",
+  "name": "Empanada gallega",
+  "price": 3.4,
+  "categories": ["Bollería", "Bollería salada"],
+  "shortDescription": "Empanada gallega de atún y pimiento.",
+  "longDescription": "Masa de pan tierna con relleno de atún, pimiento y tomate frito.",
+  "stock": 8,
+  "mainImage": "https://placehold.co/900x600/ea580c/ffffff/webp?text=Empanada+gallega",
+  "images": [
+    "https://placehold.co/900x600/ea580c/ffffff/webp?text=Empanada+gallega"
+  ]
+}

@@ -5,7 +5,9 @@ import {
   BLANK_STOCK,
   buildDefaultSku,
   CategoryEditorField,
+  clearCategoryParentReferences,
   nextCategoryId,
+  nextPageId,
   nextProductId,
   optionalField,
   OptionalTextField,
@@ -15,15 +17,15 @@ import {
   removeCategoryFromProducts,
   removeProductFromCategory,
   renameCategoryInProducts,
+  renameCategoryParentReferences,
   toFolderPath,
-  toImageListInput,
-  toImageListValue,
   toStockInput,
   toStockValue,
   toStatusValue,
   toDuplicateSkuIssues,
   toSkuValue,
   ValidationCode,
+  withAutoPageSlugs,
   withAutoSkus,
   withCompleteCategories,
   withFolderAncestors,
@@ -31,7 +33,12 @@ import {
   type SiteConfig,
   type SiteConfigValidation,
 } from "@/lib/catalog/schema";
-import { draftWith, productWith } from "@tests/unit/helpers/fixtures";
+import {
+  categoryWith,
+  draftWith,
+  pageWith,
+  productWith,
+} from "@tests/unit/helpers/fixtures";
 
 /**
  * Asserts that a validation result is valid and returns its normalized
@@ -106,6 +113,7 @@ describe("parseSiteConfig", () => {
       site: { name: "Panadería María", description: "", contactEmail: "" },
       folders: [],
       categories: [],
+      pages: [],
       products: [
         {
           sku: "SKU-ITEM-001",
@@ -149,6 +157,7 @@ describe("parseSiteConfig", () => {
       },
       folders: [],
       categories: [],
+      pages: [],
       products: [
         {
           sku: "SKU-ITEM-001",
@@ -403,7 +412,6 @@ describe("product editor values", () => {
       LongDescription: "longDescription",
       Stock: "stock",
       Status: "status",
-      Images: "images",
     });
   });
 
@@ -434,21 +442,6 @@ describe("product editor values", () => {
     { value: "unknown", expected: undefined },
   ])("reads the status option $value as $expected", ({ value, expected }) => {
     expect(toStatusValue(value)).toBe(expected);
-  });
-
-  it("round trips the gallery through one reference per line", () => {
-    const images = ["/images/a.jpg", "https://example.com/b.jpg"];
-    expect(toImageListInput(images)).toBe(
-      "/images/a.jpg\nhttps://example.com/b.jpg",
-    );
-    expect(
-      toImageListValue("  /images/a.jpg  \n\nhttps://example.com/b.jpg "),
-    ).toEqual(images);
-  });
-
-  it("reads an empty gallery as an empty list", () => {
-    expect(toImageListInput(undefined)).toBe("");
-    expect(toImageListValue("  \n  ")).toEqual([]);
   });
 });
 
@@ -512,6 +505,7 @@ describe("catalog folders", () => {
       site: { name: "Panadería María", description: "", contactEmail: "" },
       folders: ["dulces", "dulces/tartas"],
       categories: [],
+      pages: [],
       products: [
         {
           sku: "SKU-ITEM-001",
@@ -692,6 +686,10 @@ describe("ValidationCode", () => {
       Folder: "folder",
       Duplicate: "duplicate",
       DuplicateCategory: "duplicate-category",
+      InvalidCategoryParent: "invalid-category-parent",
+      CategoryCycle: "category-cycle",
+      Slug: "slug",
+      DuplicatePage: "duplicate-page",
       Sku: "sku",
       DuplicateSku: "duplicate-sku",
     });
@@ -710,7 +708,11 @@ describe("category helpers", () => {
   });
 
   it("exposes the category fields as an enumeration", () => {
-    expect(Object.values(CategoryEditorField)).toEqual(["name", "description"]);
+    expect(Object.values(CategoryEditorField)).toEqual([
+      "name",
+      "description",
+      "parentName",
+    ]);
   });
 
   it("adds a category row for each name used by the products", () => {
@@ -721,8 +723,8 @@ describe("category helpers", () => {
     const complete = withCompleteCategories(draft);
 
     expect(complete.categories).toEqual([
-      { id: 1, name: "Panes", description: "" },
-      { id: 2, name: "Dulces", description: "" },
+      { id: 1, name: "Panes", description: "", parentName: "" },
+      { id: 2, name: "Dulces", description: "", parentName: "" },
     ]);
   });
 
@@ -736,7 +738,7 @@ describe("category helpers", () => {
 
     expect(complete.categories).toEqual([
       { id: 7, name: "Panes", description: "Pan artesanal" },
-      { id: 8, name: "Dulces", description: "" },
+      { id: 8, name: "Dulces", description: "", parentName: "" },
     ]);
   });
 
@@ -751,6 +753,55 @@ describe("category helpers", () => {
     ).toEqual([
       { ...products[0], categories: ["Panes y bollería", "Dulces"] },
       { ...products[1], categories: ["Panes y bollería"] },
+    ]);
+  });
+
+  it("rewrites the parent of every child when a category is renamed", () => {
+    const categories = [
+      categoryWith({ id: 1, name: "Postres" }),
+      categoryWith({
+        id: 2,
+        name: "Tartas",
+        parentName: " postres ",
+      }),
+    ];
+
+    expect(
+      renameCategoryParentReferences(categories, "postres", "Dulces"),
+    ).toEqual([categories[0], { ...categories[1], parentName: "Dulces" }]);
+  });
+
+  it("turns the children of a deleted category into roots", () => {
+    const categories = [
+      categoryWith({ id: 1, name: "Dulces" }),
+      categoryWith({ id: 2, name: "Tartas", parentName: "Dulces" }),
+    ];
+
+    expect(clearCategoryParentReferences(categories, "dulces")).toEqual([
+      categories[0],
+      { ...categories[1], parentName: "" },
+    ]);
+  });
+
+  it("normalizes a blank parent name away from the configuration", () => {
+    const config = expectValidConfig(
+      parseSiteConfig(
+        draftWith({
+          categories: [
+            categoryWith({ id: 1, name: "Postres" }),
+            categoryWith({
+              id: 2,
+              name: "Tartas",
+              parentName: "  postres  ",
+            }),
+          ],
+        }),
+      ),
+    );
+
+    expect(config.categories.map((category) => category.parentName)).toEqual([
+      undefined,
+      "postres",
     ]);
   });
 
@@ -816,5 +867,92 @@ describe("category validation and normalization", () => {
       field: "categories.0.name",
       code: ValidationCode.DuplicateCategory,
     });
+  });
+});
+
+describe("content page validation and normalization", () => {
+  it("normalizes page text, slug and optional summary", () => {
+    const result = parseSiteConfig(
+      draftWith({
+        pages: [
+          pageWith({
+            title: "  Sobre mí  ",
+            slug: " sobre-mi ",
+            summary: "  Quiénes somos  ",
+            body: "  Texto de la página.  ",
+          }),
+        ],
+      }),
+    );
+
+    expect(expectValidConfig(result).pages).toEqual([
+      {
+        slug: "sobre-mi",
+        title: "Sobre mí",
+        summary: "Quiénes somos",
+        body: "Texto de la página.",
+      },
+    ]);
+  });
+
+  it("omits a blank optional summary", () => {
+    const result = parseSiteConfig(draftWith({ pages: [pageWith()] }));
+
+    expect(expectValidConfig(result).pages[0]).not.toHaveProperty("summary");
+  });
+
+  it("reports duplicate page slugs with a stable code", () => {
+    const result = parseSiteConfig(
+      draftWith({
+        pages: [pageWith({ id: 1 }), pageWith({ id: 2, title: "Sobre mi" })],
+      }),
+    );
+
+    expect(expectInvalidIssues(result)).toContainEqual({
+      field: "pages.0.slug",
+      code: ValidationCode.DuplicatePage,
+    });
+  });
+
+  it("reports a page with an invalid slug", () => {
+    const result = parseSiteConfig(
+      draftWith({ pages: [pageWith({ slug: "Sobre Mi" })] }),
+    );
+
+    expect(expectInvalidIssues(result)).toContainEqual({
+      field: "pages.0.slug",
+      code: ValidationCode.Slug,
+    });
+  });
+
+  it("builds monotonic page ids", () => {
+    expect(nextPageId([])).toBe(1);
+    expect(nextPageId([pageWith({ id: 3 }), pageWith({ id: 7 })])).toBe(8);
+  });
+
+  it("derives automatic slugs from titles and disambiguates collisions", () => {
+    const draft = draftWith({
+      pages: [
+        pageWith({ id: 1, title: "Sobre mí", slug: "", slugAuto: true }),
+        pageWith({ id: 2, title: "Sobre mi", slug: "", slugAuto: true }),
+      ],
+    });
+
+    const pages = withAutoPageSlugs(draft).pages;
+
+    expect(pages.map((page) => page.slug)).toEqual(["sobre-mi", "sobre-mi-2"]);
+  });
+
+  it("reserves manual page slugs before deriving automatic ones", () => {
+    const draft = draftWith({
+      pages: [
+        pageWith({ id: 1, title: "Contacto", slug: "sobre-mi" }),
+        pageWith({ id: 2, title: "Sobre mí", slug: "", slugAuto: true }),
+      ],
+    });
+
+    const pages = withAutoPageSlugs(draft).pages;
+
+    expect(pages.map((page) => page.slug)).toEqual(["sobre-mi", "sobre-mi-2"]);
   });
 });

@@ -140,10 +140,12 @@ for (const {
         new RegExp(`${productsPagePath(locale, 2)}$`),
       );
       await expect(page.getByTestId("product-card")).toHaveCount(
-        products.length - productsPageSize,
+        Math.min(productsPageSize, products.length - productsPageSize),
       );
       await expect(secondPageLink).toHaveAttribute("aria-current", "page");
-      await expect(page.getByRole("link", { name: nextLabel })).toHaveCount(0);
+      await expect(page.getByRole("link", { name: nextLabel })).toHaveCount(
+        catalogPages === 2 ? 0 : 1,
+      );
     });
 
     test("shows the status of a product that is not for sale on its page", async ({

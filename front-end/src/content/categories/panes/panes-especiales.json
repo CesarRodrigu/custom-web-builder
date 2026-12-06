@@ -1,0 +1,7 @@
+{
+  "$schema": "../../schemas/category.schema.json",
+  "id": "panes-especiales",
+  "name": "Panes especiales",
+  "parentId": "panes",
+  "products": ["focaccia-de-romero", "pan-de-aceitunas", "pan-de-semillas"]
+}

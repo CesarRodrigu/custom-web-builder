@@ -6,8 +6,17 @@ import { buttonVariants } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import type { ProductTexts } from "@/config/catalog";
 import { defaultLocale, type SiteLayoutTexts } from "@/config/site";
+import {
+  CATEGORY_COUNT_TRANSITION,
+  CATEGORY_DESCRIPTION_TRANSITION,
+  CATEGORY_IMAGE_TRANSITION,
+  CATEGORY_NAME_TRANSITION,
+  textTransition,
+} from "@/config/transitions";
 import { sortProductsForDisplay } from "@/lib/catalog";
-import type { CatalogCategory } from "@/lib/category";
+import { getCategoryCoverImage, type CatalogCategory } from "@/lib/category";
+import { resolveImageSrc } from "@/lib/images";
+import { transitionName } from "@/lib/transition";
 import { getRelativeLocaleUrl } from "astro:i18n";
 
 /**
@@ -24,6 +33,10 @@ export interface CategoryTexts extends SiteLayoutTexts, ProductTexts {
   empty: string;
   /** Link back to the full products page. */
   backToProducts: string;
+  /** Product count label used when the category has exactly one product. */
+  productCountOne: string;
+  /** Product count label used for any other number of products. */
+  productCountOther: string;
 }
 
 interface Props {
@@ -36,6 +49,11 @@ interface Props {
 const { texts, category } = Astro.props;
 const locale = Astro.currentLocale ?? defaultLocale;
 const sortedProducts = sortProductsForDisplay(category.products, locale);
+const cover = getCategoryCoverImage(category);
+const countLabel =
+  category.products.length === 1
+    ? texts.productCountOne
+    : texts.productCountOther;
 const homeHref = getRelativeLocaleUrl(locale, "/");
 const productsHref = getRelativeLocaleUrl(locale, "/products");
 const categoriesHref = getRelativeLocaleUrl(locale, "/categories");
@@ -50,14 +68,63 @@ const breadcrumbItems = [
   <section class="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
     <BreadcrumbTrail items={breadcrumbItems} />
 
-    <header class="mt-8 flex flex-col gap-3">
-      <Badge variant="secondary">{texts.eyebrow}</Badge>
-      <h1 class="font-heading text-3xl font-semibold tracking-tight sm:text-4xl">
-        {category.name}
-      </h1>
-      {category.description && (
-        <p class="max-w-2xl text-muted-foreground">{category.description}</p>
+    <header
+      class={`mt-8 grid gap-6 ${
+        cover
+          ? "md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-center"
+          : ""
+      }`}
+    >
+      {cover && (
+        <img
+          src={resolveImageSrc(cover)}
+          alt=""
+          class="aspect-3/2 w-full rounded-xl object-cover"
+          data-testid="category-image"
+          transition:name={transitionName(
+            CATEGORY_IMAGE_TRANSITION,
+            category.id,
+          )}
+        />
       )}
+      <div class="flex flex-col items-start gap-3">
+        <Badge variant="secondary">{texts.eyebrow}</Badge>
+        <h1
+          class="font-heading text-3xl font-semibold tracking-tight sm:text-4xl"
+          transition:name={transitionName(
+            CATEGORY_NAME_TRANSITION,
+            category.id,
+          )}
+          transition:animate={textTransition}
+        >
+          {category.name}
+        </h1>
+        {category.description && (
+          <p
+            class="max-w-2xl text-muted-foreground"
+            transition:name={transitionName(
+              CATEGORY_DESCRIPTION_TRANSITION,
+              category.id,
+            )}
+            transition:animate={textTransition}
+          >
+            {category.description}
+          </p>
+        )}
+        <span
+          class="inline-flex"
+          data-testid="category-count"
+          transition:name={transitionName(
+            CATEGORY_COUNT_TRANSITION,
+            category.id,
+          )}
+          transition:animate={textTransition}
+        >
+          <Badge variant="secondary">
+            {`${category.products.length} ${countLabel}`}
+          </Badge>
+        </span>
+      </div>
     </header>
     <Separator className="mt-8" />
 

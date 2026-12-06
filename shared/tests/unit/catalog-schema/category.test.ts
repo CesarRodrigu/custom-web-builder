@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  categoryPaths,
   categorySchema,
   categoryDraftSchema,
   productReferenceSchema,
@@ -13,6 +14,17 @@ describe("categorySchema", () => {
       name: "Panes",
       description: "Hogazas y barras de fermentación lenta.",
       products: ["panes/baguette", "panes/pan-de-masa-madre"],
+    };
+
+    expect(categorySchema.parse(category)).toEqual(category);
+  });
+
+  it("accepts the id of a parent category", () => {
+    const category = {
+      id: "tartas",
+      name: "Tartas",
+      parentId: "postres",
+      products: ["postres/tarta-de-manzana"],
     };
 
     expect(categorySchema.parse(category)).toEqual(category);
@@ -62,6 +74,24 @@ describe("categoryDraftSchema", () => {
     expect(categoryDraftSchema.parse(draft)).toEqual(draft);
   });
 
+  it("keeps the parent category name but not the exported parent id", () => {
+    const draft = {
+      id: 2,
+      name: "Tartas",
+      description: "",
+      parentName: "Postres",
+      parentId: "postres",
+      products: ["postres/tarta-de-manzana"],
+    };
+
+    expect(categoryDraftSchema.parse(draft)).toEqual({
+      id: 2,
+      name: "Tartas",
+      description: "",
+      parentName: "Postres",
+    });
+  });
+
   it("drops the membership of the exported document", () => {
     const draft = {
       id: 1,
@@ -93,5 +123,39 @@ describe("productReferenceSchema", () => {
     const reference = { collection: "products", id: "panes/baguette" };
 
     expect(productReferenceSchema.parse(reference)).toEqual(reference);
+  });
+});
+
+describe("categoryPaths", () => {
+  it("builds the root-to-leaf chain of every category", () => {
+    const paths = categoryPaths([
+      { id: "postres" },
+      { id: "tartas", parentId: "postres" },
+      { id: "tartas-de-fruta", parentId: "tartas" },
+      { id: "panes" },
+    ]);
+
+    expect(Object.fromEntries(paths)).toEqual({
+      postres: ["postres"],
+      tartas: ["postres", "tartas"],
+      "tartas-de-fruta": ["postres", "tartas", "tartas-de-fruta"],
+      panes: ["panes"],
+    });
+  });
+
+  it("treats a missing parent as a root", () => {
+    const paths = categoryPaths([{ id: "tartas", parentId: "ausente" }]);
+
+    expect(paths.get("tartas")).toEqual(["tartas"]);
+  });
+
+  it("does not loop when the ancestry closes a cycle", () => {
+    const paths = categoryPaths([
+      { id: "a", parentId: "b" },
+      { id: "b", parentId: "a" },
+    ]);
+
+    expect(paths.get("a")).toEqual(["b", "a"]);
+    expect(paths.get("b")).toEqual(["b"]);
   });
 });

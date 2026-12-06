@@ -80,7 +80,7 @@
   --sidebar-accent: oklch(0.97 0 0);
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --sidebar-ring: oklch(0.556 0 0);
 }
 
 .dark {
@@ -122,13 +122,31 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply flex flex-col bg-background text-foreground;
+    min-block-size: 100dvb;
   }
   button:not(:disabled),
   [role="button"]:not(:disabled) {
-    cursor: pointer;
+    @apply cursor-pointer;
   }
   html {
     @apply font-sans;
+  }
+}
+
+@layer components {
+  /* Collapsed nav panel: below its trigger and aligned to the inline-end edge. */
+  .site-menu-panel {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    /* Browsers without anchor positioning keep the offset from the header. */
+    inset-block-start: 4.5rem;
+    inset-block-start: anchor(--site-menu-button bottom);
+    inset-inline-end: max(1rem, env(safe-area-inset-right));
+    inline-size: min(20rem, calc(100dvw - 2rem));
+    max-inline-size: calc(100dvw - 2rem);
+    block-size: calc(100dvh - 7rem);
+    margin-block-start: 0.5rem;
   }
 }

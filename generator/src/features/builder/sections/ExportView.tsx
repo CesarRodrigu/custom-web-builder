@@ -18,6 +18,8 @@ import {
   ComboboxList,
 } from "@/components/ui/combobox";
 import { buildExportFileName } from "@/lib/export/archive";
+import { dataUrlToBase64 } from "@/lib/export/images";
+import { isDataImageUrl } from "@/lib/catalog/schema";
 import {
   defaultExportFormat,
   exportFormats,
@@ -56,7 +58,8 @@ function saveBlob(blob: Blob, fileName: string): void {
 
 /**
  * Builds the ZIP of the whole configuration package (site file, one file per
- * product and one file per generated category) and downloads it.
+ * product, one file per generated category and the uploaded image files) and
+ * downloads it.
  * @param config Validated site configuration.
  * @param format Selected export format, describing MIME type and extension.
  */
@@ -68,7 +71,11 @@ async function downloadPackage(
   for (const [filePath, content] of Object.entries(
     buildSiteFileMap(config, format),
   )) {
-    packageZip.file(filePath, content);
+    if (isDataImageUrl(content)) {
+      packageZip.file(filePath, dataUrlToBase64(content), { base64: true });
+    } else {
+      packageZip.file(filePath, content);
+    }
   }
   const packageBlob = await packageZip.generateAsync({
     type: "blob",

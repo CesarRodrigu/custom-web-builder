@@ -6,6 +6,7 @@ import {
   type SiteLayoutTexts,
 } from "@/config/site";
 import { DARK_THEME_CLASS, THEME_STORAGE_KEY, Theme } from "@/config/theme";
+import { pageTransition } from "@/config/transitions";
 import Head from "@/components/Head.astro";
 import SiteFooter from "@/components/SiteFooter.astro";
 import SiteHeader from "@/components/SiteHeader.astro";
@@ -39,38 +40,40 @@ const documentLang = lang ?? routeLocale ?? defaultLocale;
 ---
 
 <script define:vars={{ Theme, THEME_STORAGE_KEY, DARK_THEME_CLASS }} is:inline>
-  const getThemePreference = () => {
-    if (
-      typeof localStorage !== "undefined" &&
-      localStorage.getItem(THEME_STORAGE_KEY)
-    ) {
-      return localStorage.getItem(THEME_STORAGE_KEY);
-    }
-    return window.matchMedia(`(prefers-color-scheme: ${Theme.Dark})`).matches
-      ? Theme.Dark
-      : Theme.Light;
-  };
-  const isDark = getThemePreference() === Theme.Dark;
-  document.documentElement.classList[isDark ? "add" : "remove"](
-    DARK_THEME_CLASS,
-  );
-
-  if (typeof localStorage !== "undefined") {
-    const observer = new MutationObserver(() => {
+  (() => {
+    const getThemePreference = () => {
+      const stored =
+        typeof localStorage !== "undefined"
+          ? localStorage.getItem(THEME_STORAGE_KEY)
+          : null;
+      return Object.values(Theme).includes(stored) ? stored : Theme.System;
+    };
+    const darkSchemeQuery = () =>
+      window.matchMedia(`(prefers-color-scheme: ${Theme.Dark})`);
+    const applyTheme = () => {
+      const preference = getThemePreference();
       const isDark =
-        document.documentElement.classList.contains(DARK_THEME_CLASS);
-      localStorage.setItem(
-        THEME_STORAGE_KEY,
-        isDark ? Theme.Dark : Theme.Light,
+        preference === Theme.Dark ||
+        (preference === Theme.System && darkSchemeQuery().matches);
+      document.documentElement.classList[isDark ? "add" : "remove"](
+        DARK_THEME_CLASS,
       );
-    });
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["class"],
-    });
-  }
+    };
+
+    applyTheme();
+
+    if (!window.themeAfterSwapBound) {
+      window.themeAfterSwapBound = true;
+      document.addEventListener("astro:after-swap", applyTheme);
+      darkSchemeQuery().addEventListener("change", applyTheme);
+    }
+  })();
 </script>
-<html lang={documentLang}>
+<html
+  lang={documentLang}
+  transition:name="root"
+  transition:animate={pageTransition}
+>
   <head>
     <Head title={title} description={description} siteName={siteName} />
   </head>
@@ -80,6 +83,8 @@ const documentLang = lang ?? routeLocale ?? defaultLocale;
       homeLabel={layout.navHome}
       productsLabel={layout.navProducts}
       categoriesLabel={layout.navCategories}
+      subcategoriesLabel={layout.navSubcategories}
+      menuLabel={layout.navMenu}
     />
     <slot />
     <SiteFooter
@@ -90,3 +95,30 @@ const documentLang = lang ?? routeLocale ?? defaultLocale;
     />
   </body>
 </html>
+
+<style is:global>
+  @keyframes page-leave {
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes page-enter {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes text-leave {
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes text-enter {
+    from {
+      opacity: 0;
+      transform: translateY(0.5rem);
+    }
+  }
+</style>

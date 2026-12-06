@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  DRAFT_DATABASE_NAME,
   DRAFT_STORAGE_KEY,
+  DRAFT_STORE_NAME,
   storedDraftSchema,
 } from "@/catalog-schema/persistence";
 
@@ -31,8 +33,10 @@ const completeDraft = {
   ],
 };
 
-describe("DRAFT_STORAGE_KEY", () => {
-  it("uses the key of the editor draft", () => {
+describe("draft storage names", () => {
+  it("names the database, the object store and the draft record", () => {
+    expect(DRAFT_DATABASE_NAME).toBe("custom-web-builder");
+    expect(DRAFT_STORE_NAME).toBe("draft");
     expect(DRAFT_STORAGE_KEY).toBe("custom-web-builder:draft");
   });
 });

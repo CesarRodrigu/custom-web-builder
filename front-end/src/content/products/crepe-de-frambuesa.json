@@ -6,8 +6,10 @@
   "categories": ["Postres"],
   "shortDescription": "Crêpe fina con frambuesas frescas.",
   "longDescription": "Se sirve con azúcar glas y unas gotas de limón.",
-  "stock": 0,
+  "stock": 4,
   "status": "recommended",
-  "mainImage": "https://placehold.co/500x500/svg?text=Cr%C3%AApe+de+frambuesa",
-  "images": ["https://placehold.co/500x500/svg?text=Cr%C3%AApe+de+frambuesa"]
+  "mainImage": "https://placehold.co/640x480/dc2626/ffffff/svg?text=Cr%C3%AApe+de+frambuesa",
+  "images": [
+    "https://placehold.co/640x480/dc2626/ffffff/svg?text=Cr%C3%AApe+de+frambuesa"
+  ]
 }

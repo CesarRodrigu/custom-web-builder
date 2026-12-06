@@ -4,6 +4,7 @@ import { buildFileTree } from "@/lib/catalog/tree";
 import {
   categoryWith,
   draftWith,
+  pageWith,
   productWith,
 } from "@tests/unit/helpers/fixtures";
 
@@ -31,6 +32,12 @@ describe("buildFileTree", () => {
         type: "folder",
         name: "categories",
         path: "categories",
+        children: [],
+      },
+      {
+        type: "folder",
+        name: "pages",
+        path: "pages",
         children: [],
       },
     ]);
@@ -100,6 +107,12 @@ describe("buildFileTree", () => {
           },
         ],
       },
+      {
+        type: "folder",
+        name: "pages",
+        path: "pages",
+        children: [],
+      },
     ]);
   });
 
@@ -118,6 +131,60 @@ describe("buildFileTree", () => {
     ).toEqual([
       { type: "file", name: "cafe", path: "categories/cafe.json" },
       { type: "file", name: "cafe-2", path: "categories/cafe-2.json" },
+    ]);
+  });
+
+  it("shows subcategories inside the folders of their parents", () => {
+    const tree = buildFileTree(
+      draftWith({
+        categories: [
+          categoryWith({ id: 1, name: "Postres" }),
+          categoryWith({ id: 2, name: "Tartas", parentName: "Postres" }),
+          categoryWith({
+            id: 3,
+            name: "Tartas de fruta",
+            parentName: "Tartas",
+          }),
+        ],
+      }),
+    );
+
+    const categoriesFolder = tree[2];
+    expect(
+      categoriesFolder?.type === "folder" ? categoriesFolder.children : [],
+    ).toEqual([
+      {
+        type: "file",
+        name: "postres",
+        path: "categories/postres.json",
+        categoryIndex: 0,
+      },
+      {
+        type: "folder",
+        name: "postres",
+        path: "categories/postres",
+        children: [
+          {
+            type: "file",
+            name: "tartas",
+            path: "categories/postres/tartas.json",
+            categoryIndex: 1,
+          },
+          {
+            type: "folder",
+            name: "tartas",
+            path: "categories/postres/tartas",
+            children: [
+              {
+                type: "file",
+                name: "tartas-de-fruta",
+                path: "categories/postres/tartas/tartas-de-fruta.json",
+                categoryIndex: 2,
+              },
+            ],
+          },
+        ],
+      },
     ]);
   });
 
@@ -301,6 +368,49 @@ describe("buildFileTree", () => {
         name: "dulces",
         path: "categories/dulces.json",
         categoryIndex: 1,
+      },
+    ]);
+  });
+
+  it("shows one content page file per draft page, linked to its editor page", () => {
+    const tree = buildFileTree(
+      draftWith({
+        pages: [
+          pageWith({ id: 1, title: "Sobre mí", slug: "sobre-mi" }),
+          pageWith({ id: 2, title: "Contacto", slug: "contacto" }),
+        ],
+      }),
+    );
+
+    const pagesFolder = tree[3];
+    expect(pagesFolder?.type === "folder" ? pagesFolder.children : []).toEqual([
+      {
+        type: "file",
+        name: "sobre-mi",
+        path: "pages/sobre-mi.json",
+        pageIndex: 0,
+      },
+      {
+        type: "file",
+        name: "contacto",
+        path: "pages/contacto.json",
+        pageIndex: 1,
+      },
+    ]);
+  });
+
+  it("keeps a preview file for a page whose slug is still blank", () => {
+    const tree = buildFileTree(
+      draftWith({ pages: [pageWith({ slug: "", title: "" })] }),
+    );
+
+    const pagesFolder = tree[3];
+    expect(pagesFolder?.type === "folder" ? pagesFolder.children : []).toEqual([
+      {
+        type: "file",
+        name: "page-1",
+        path: "pages/page-1.json",
+        pageIndex: 0,
       },
     ]);
   });

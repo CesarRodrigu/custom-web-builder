@@ -5,6 +5,12 @@ import { buttonVariants } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { featuredProductCount, type ProductTexts } from "@/config/catalog";
 import { defaultLocale, type SiteLayoutTexts } from "@/config/site";
+import {
+  introTransition,
+  PAGE_INTRO_TRANSITION,
+  PAGE_TITLE_TRANSITION,
+  textTransition,
+} from "@/config/transitions";
 import { sortProductsForDisplay, type CatalogProduct } from "@/lib/catalog";
 import type { SiteMeta } from "@custom-web-builder/shared/catalog-schema";
 import { getRelativeLocaleUrl } from "astro:i18n";
@@ -56,11 +62,19 @@ const featured = sortProductsForDisplay(products, locale).slice(
     <div class="mx-auto grid w-full max-w-6xl gap-10 px-4 py-16 sm:px-6 sm:py-24 lg:grid-cols-[1.2fr_0.8fr] lg:px-8">
       <div class="flex flex-col items-start gap-5">
         <Badge variant="secondary">{texts.heroBadge}</Badge>
-        <h1 class="font-heading text-4xl font-semibold tracking-tight text-balance sm:text-5xl lg:text-6xl">
+        <h1
+          class="font-heading text-4xl font-semibold tracking-tight text-balance sm:text-5xl lg:text-6xl"
+          transition:name={PAGE_TITLE_TRANSITION}
+          transition:animate={textTransition}
+        >
           {site.name}
         </h1>
         {site.description && (
-          <p class="max-w-2xl text-lg text-pretty text-muted-foreground">
+          <p
+            class="max-w-2xl text-lg text-pretty text-muted-foreground"
+            transition:name={PAGE_INTRO_TRANSITION}
+            transition:animate={introTransition}
+          >
             {site.description}
           </p>
         )}
