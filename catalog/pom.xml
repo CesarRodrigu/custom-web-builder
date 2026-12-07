@@ -13,7 +13,7 @@
 	<version>0.0.1-SNAPSHOT</version>
 	<name/>
 	<description/>
-	<url/>
+	<url>https://github.com/CesarRodrigu/custom-web-builder</url>
 	<licenses>
 		<license/>
 	</licenses>
@@ -21,11 +21,15 @@
 		<developer/>
 	</developers>
 	<scm>
-		<connection/>
-		<developerConnection/>
-		<tag/>
-		<url/>
+		<connection>scm:git:https://github.com/CesarRodrigu/custom-web-builder.git</connection>
+		<developerConnection>scm:git:ssh://git@github.com/CesarRodrigu/custom-web-builder.git</developerConnection>
+		<tag>HEAD</tag>
+		<url>https://github.com/CesarRodrigu/custom-web-builder</url>
 	</scm>
+	<issueManagement>
+		<system>GitHub</system>
+		<url>https://github.com/CesarRodrigu/custom-web-builder/issues</url>
+	</issueManagement>
 	<properties>
 		<java.version>25</java.version>
 	</properties>
