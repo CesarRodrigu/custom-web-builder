@@ -30,6 +30,6 @@
 		"stack:up": "docker compose up -d",
 		"stack:down": "docker compose down",
 		"stack:logs": "docker compose logs -f",
-    	"update:deps" : "pnpm -r update --interactive"
+    	"update:deps" : "pnpm -r update --interactive --latest"
   }
 }

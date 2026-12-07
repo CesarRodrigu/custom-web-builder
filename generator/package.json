@@ -32,7 +32,7 @@
     "typecheck": "astro check"
   },
   "dependencies": {
-    "@astrojs/react": "^7.1.8",
+    "@astrojs/react": "^7.1.9",
     "@astrojs/sitemap": "^3.7.7",
     "@base-ui/react": "^1.9.0",
     "@custom-web-builder/shared": "workspace:*",
