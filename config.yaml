@@ -1,0 +1,92 @@
+env:
+  configs:
+    rules.domxss.browserid: firefox-headless
+  contexts:
+  - name: Default Context
+    urls:
+    - http://catalog:8080
+    authentication:
+      verification:
+        method: autodetect
+        pollFrequency: 60
+        pollUnits: requests
+    sessionManagement:
+      method: headers
+      parameters:
+        Authorization: "Bearer {%json:accessToken%}"
+    technology:
+      exclude:
+      - C
+      - MacOS
+      - ASP
+      - IBM DB2
+      - SQLite
+      - PHP
+      - CouchDB
+      - XML
+      - Microsoft SQL Server
+      - MariaDB
+      - Oracle
+      - JSP/Servlet
+      - MongoDB
+      - Firebird
+      - HypersonicSQL
+      - MySQL
+      - SAP MaxDB
+      - JavaScript
+      - Ruby
+      - SCM
+      - Framework
+      - Microsoft Access
+      - Sybase
+      - Python
+    structure: {}
+  parameters: {}
+jobs:
+- type: openapi
+  parameters:
+    apiUrl: http://catalog:8080/v3/api-docs
+- type: passiveScan-config
+  parameters: {}
+- type: passiveScan-wait
+  parameters: {}
+- type: activeScan
+  parameters:
+    url: http://catalog:8080
+  policyDefinition:
+    defaultStrength: medium
+    defaultThreshold: medium
+- type: report
+  parameters:
+    template: modern
+    theme: corporate
+    reportDir: /zap/wrk/reports
+    reportFile: "{{yyyy-MM-dd_HH-mm-ss}}-ZAP-Report-[[site]]"
+    reportTitle: ZAP by Checkmarx Scanning Report
+    displayReport: true
+  risks:
+  - info
+  - low
+  - medium
+  - high
+  confidences:
+  - falsepositive
+  - low
+  - medium
+  - high
+  - confirmed
+  sections:
+  - passingrules
+  - insights
+  - instancecount
+  - alertdetails
+  - alertcount
+  - params
+  - chart
+  - statistics
+  alwaysRun: true
+- type: exitStatus
+  parameters: {}
+- type: exitStatus
+  parameters: {}
+

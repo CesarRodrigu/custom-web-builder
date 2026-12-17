@@ -30,3 +30,127 @@ services:
       DB_USER: admin
       DB_PASSWORD: contra
       SPRING_PROFILES_ACTIVE: dev
+
+  frontend:
+    image: node:24-alpine
+    container_name: frontend
+    working_dir: /app
+    environment:
+      SITE_URL: ${SITE_URL:-http://frontend:4321}
+    volumes:
+      - .:/app
+      - /app/node_modules
+      - /app/front-end/node_modules
+      - /app/shared/node_modules
+      - /app/generator/node_modules
+      - pnpm-store:/root/.local/share/pnpm/store
+    entrypoint: [ "/bin/sh", "-c" ]
+    command:
+      - |
+        set -e
+        corepack enable
+        pnpm install --frozen-lockfile
+        pnpm --filter front-end exec astro build
+        exec pnpm --filter front-end exec astro preview --host --port 4321 --allowed-hosts frontend
+    ports:
+      - "4322:4321"
+    healthcheck:
+      test: [ "CMD-SHELL", "wget -q -O /dev/null http://localhost:4321/sitemap-index.xml" ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 180s
+      start_interval: 1s
+
+  zap:
+    image: zaproxy/zap-stable:latest
+    pull_policy: always
+    container_name: zap
+    user: zap
+    command: zap-webswing.sh -loglevel info
+    ports:
+      - "8081:8080"
+      - "8090:8090"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./zap-reports:/zap/wrk/reports
+      - ./config.yaml:/zap/config.yaml
+      - zap-home:/home/zap/.ZAP
+    mem_limit: 8g
+    memswap_limit: 8g
+
+  zap-scan:
+    image: zaproxy/zap-stable:latest
+    pull_policy: always
+    container_name: zap-scan
+    user: zap
+    # command: zap-api-scan.py -t http://catalog:8080/v3/api-docs -f openapi -r scan-report.html
+    command: ./zap.sh -cmd -silent -loglevel warn -addoninstall wappalyzer -addoninstall jwt -addonupdate -autorun config.yaml
+    volumes:
+      - zap-scan-home:/home/zap/.ZAP
+      - ./zap-reports:/zap/wrk/reports
+      - ./config.yaml:/zap/config.yaml
+    mem_limit: 8g
+    memswap_limit: 8g
+
+  dependency-check:
+    image: owasp/dependency-check-action:latest
+    pull_policy: always
+    container_name: dependency-check
+    command:
+      - "-n"
+      - "--pnpm"
+      - "/usr/local/bin/pnpm"
+      - "--scan"
+      - "/tmp/pnpm-lock.yaml"
+      - "--scan"
+      - "/tmp/generator/package.json"
+      - "--scan"
+      - "/tmp/catalog/**/*"
+      - "--format"
+      - "ALL"
+      - "--out"
+      - "/report"
+      - "--log"
+      - "/report/dependency-check.log"
+    volumes:
+      - ./pnpm-lock.yaml:/tmp/pnpm-lock.yaml:ro
+      - ./catalog/target:/tmp/catalog/target:ro
+      - ./generator:/tmp/generator:ro
+      - ./dependency-check-report:/report
+      - dependency-check-data:/usr/share/dependency-check/data
+    restart: "no"
+
+  dependency-check2:
+    image: owasp/dependency-check-action:latest
+    pull_policy: always
+    container_name: dependency-check2
+    entrypoint: [ "/bin/sh", "-c" ]
+    command:
+      - |
+        set -e
+        cp -r /tmp/work /tmp/build
+        cd /tmp/build
+        pnpm install --frozen-lockfile --config.verify-deps-before-run=false
+        exec /usr/share/dependency-check/bin/dependency-check.sh --scan /tmp/build/ -n --pnpm /usr/local/bin/pnpm --scan /tmp/build/*/pnpm-lock.yaml --scan /tmp/build/front-end/package.json --scan /tmp/build/generator/package.json --scan /tmp/build/shared/package.json --scan /tmp/build/package.json --scan '/tmp/build/catalog/target/*.jar' --format ALL --out /report --log '/report/dependency-check.log'  
+    volumes:
+      - ./catalog:/tmp/work/catalog:ro
+      - ./generator/package.json:/tmp/work/generator/package.json:ro
+      - ./front-end/package.json:/tmp/work/front-end/package.json:ro
+      - ./shared/package.json:/tmp/work/shared/package.json:ro
+      - ./package.json:/tmp/work/package.json:ro
+      - ./pnpm-lock.yaml:/tmp/work/pnpm-lock.yaml:ro
+      - ./pnpm-workspace.yaml:/tmp/work/pnpm-workspace.yaml:ro
+      - ./dependency-check2-report:/report
+      - dependency-check-data:/usr/share/dependency-check/data
+      - dependency-check-data-npm:/root/.local/share/pnpm/store
+
+    restart: "no"
+
+volumes:
+  dependency-check-data:
+  dependency-check-data-npm:
+  pnpm-store:
+  zap-home:
+  zap-scan-home:
