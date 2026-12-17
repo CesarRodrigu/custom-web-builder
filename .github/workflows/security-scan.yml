@@ -18,6 +18,127 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  zap-scan:
+    name: ZAP Automation Framework scan (catalog API)
+    if: github.actor != 'dependabot[bot]' && vars.ZAP_SCAN_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: app_db
+          POSTGRES_USER: admin
+          POSTGRES_PASSWORD: contra
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U admin -d app_db"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      opensearch:
+        image: opensearchproject/opensearch:3
+        env:
+          discovery.type: single-node
+          OPENSEARCH_INITIAL_ADMIN_PASSWORD: contra
+          DISABLE_SECURITY_PLUGIN: "true"
+          DISABLE_PERFORMANCE_ANALYZER_AGENT_CLI: "true"
+          bootstrap.memory_lock: "true"
+          OPENSEARCH_JAVA_OPTS: -Xms256m -Xmx256m -XX:MaxMetaspaceSize=192m -XX:ReservedCodeCacheSize=64m
+        ports:
+          - 9200:9200
+        options: >-
+          --health-cmd "curl -fsS http://localhost:9200/_cluster/health || exit 1"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+          --health-start-period 40s
+          --ulimit memlock=-1:-1
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: maven
+
+      - name: Build the catalog
+        working-directory: ${{ env.CATALOGUE_PROJECT_DIR }}
+        run: mvn -B -DskipTests package
+
+      - name: Start the catalog
+        working-directory: ${{ env.CATALOGUE_PROJECT_DIR }}
+        env:
+          SERVER_PORT: 8081
+          DB_HOST: localhost
+          DB_PORT: 5432
+          DB_NAME: app_db
+          DB_USER: admin
+          DB_PASSWORD: contra
+          OPENSEARCH_URIS: http://localhost:9200
+          SPRING_PROFILES_ACTIVE: dev
+        run: |
+          nohup java -jar target/catalog-0.0.1-SNAPSHOT.jar > "$RUNNER_TEMP/catalog.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/catalog.pid"
+
+      - name: Wait for the catalog
+        run: |
+          for attempt in $(seq 1 90); do
+            if curl --fail --silent http://localhost:8081/actuator/health | grep -q '"status":"UP"'; then
+              echo "The catalog is healthy after ${attempt} attempts"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "The catalog did not become healthy in time"
+          cat "$RUNNER_TEMP/catalog.log"
+          exit 1
+
+      - name: Check the OpenAPI definition
+        run: |
+          curl --fail --silent --show-error http://localhost:8081/v3/api-docs -o "$RUNNER_TEMP/openapi.json"
+          grep -q '"/api/v' "$RUNNER_TEMP/openapi.json"
+          echo "The OpenAPI definition exposes the versioned catalog API"
+
+      - name: Adapt the ZAP plan to the runner network
+        run: |
+          sed 's|http://catalog:8080|http://localhost:8081|g' config.yaml > zap-plan.yml
+          if grep -q 'catalog:8080' zap-plan.yml; then
+            echo "The generated plan still points at the Compose hostname"
+            exit 1
+          fi
+
+      - name: ZAP Automation Framework scan
+        uses: zaproxy/action-af@d186d5d9536d0f1380e5eaa58168432fefc8ed6d # v0.3.0
+        with:
+          plan: zap-plan.yml
+          cmd_options: "-silent -loglevel warn"
+
+      - name: Upload the ZAP report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: zap-reports
+          path: ${{ env.ZAP_REPORT_DIR }}/
+          retention-days: 30
+          if-no-files-found: warn
+
+      - name: Upload the catalog runtime log
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: catalog-runtime-log
+          path: ${{ runner.temp }}/catalog.log
+          retention-days: 7
+          if-no-files-found: ignore
+
   dependency-check:
     name: OWASP Dependency-Check
     if: github.actor != 'dependabot[bot]'
@@ -66,7 +187,7 @@ jobs:
             --scan /github/workspace/shared/package.json
 
       - name: Upload the Dependency-Check report
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: dependency-check-report

@@ -1,0 +1,33 @@
+include:
+  - docker-compose.dev.yml
+services:
+  pruebas-dependency-check3:
+    image: owasp/dependency-check-action:latest
+    pull_policy: always
+    container_name: pruebas-dependency-check3
+    user: root
+    working_dir: /github/workspace
+    command:
+      - --project
+      - custom-web-builder
+      - --scan
+      - /github/workspace/pnpm-lock.yaml
+      - --scan
+      - /github/workspace/*/pom.xml
+      - --scan
+      - /github/workspace/*/target/*.jar
+      - --format
+      - ALL
+      - --out
+      - /github/workspace/reports
+      - --noupdate
+      - --pnpm
+      - /usr/local/bin/pnpm
+      - --prettyPrint
+      - --log
+      - /github/workspace/reports/dependency-check.log
+    volumes:
+      - ./:/github/workspace/
+      - ./prueba-dependency-check-report-prueba:/github/workspace/reports
+      - dependency-check-data:/usr/share/dependency-check/data
+    restart: "no"
